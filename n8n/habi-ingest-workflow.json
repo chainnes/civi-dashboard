@@ -1,5 +1,5 @@
 {
- "name": "Civi ingest \u2192 Supabase (news, directory)",
+ "name": "Habi ingest \u2192 Supabase (news, directory)",
  "nodes": [
   {
    "name": "Every 2 hours",

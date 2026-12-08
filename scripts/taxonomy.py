@@ -1,4 +1,4 @@
-"""Civi category taxonomy (shared idea with js/taxonomy.js and functions/_lib.js). Keyword rules, first match by priority."""
+"""Habi category taxonomy (shared idea with js/taxonomy.js and functions/_lib.js). Keyword rules, first match by priority."""
 import re
 RULES = [
  ("Disaster & Weather", r"typhoon|storm|flood|quake|earthquake|volcan|landslide|pagasa|phivolcs|bagyo|ndrrmc|evacuat|tsunami|signal no|el ni[nñ]o|la ni[nñ]a|habagat|amihan"),

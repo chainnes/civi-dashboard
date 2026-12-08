@@ -6,7 +6,7 @@ Not scraped (blocked by Cloudflare bot challenge, HTTP 403): Official Gazette, S
 Not scraped by policy: Instagram, Facebook (ToS), Eventbrite HTML (ToS forbids scraping; use its API with your own token)."""
 import json, re, os, urllib.request, datetime as dt, pathlib, html, time
 D = pathlib.Path(__file__).resolve().parent.parent / "data"; D.mkdir(exist_ok=True)
-UA = {"User-Agent": "Mozilla/5.0 (CiviMVP fetcher; contact via repo)"}
+UA = {"User-Agent": "Mozilla/5.0 (HabiMVP fetcher; contact via repo)"}
 get = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=30).read()
 save = lambda n, o: (D / n).write_text(json.dumps(o, ensure_ascii=False, indent=1))
 now = dt.datetime.now(dt.timezone.utc).isoformat(); status = {}

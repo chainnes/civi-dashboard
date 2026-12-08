@@ -1,5 +1,5 @@
 {
- "note": "Civi starter topics: neutral framing with links to primary sources. Not legal advice. Users add their own views.",
+ "note": "Habi starter topics: neutral framing with links to primary sources. Not legal advice. Users add their own views.",
  "items": [
   {
    "id": "seed-01",
@@ -12,7 +12,7 @@
      "url": "https://lawphil.net/statutes/repacts/ra2022/ra_11659_2022.html"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -30,7 +30,7 @@
      "url": "https://www.denr.gov.ph/"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -48,17 +48,17 @@
      "url": "https://www.pagasa.dost.gov.ph/"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
    "id": "seed-04",
    "title": "Peso vs US dollar: who wins and who loses when the peso weakens?",
    "cat": "Economy & Jobs",
-   "starter": "A weaker peso raises the peso value of OFW remittances and exports, but makes imported fuel and food costlier. Use the live USD→PHP panel on the Civi map and BSP's official reference rate.",
+   "starter": "A weaker peso raises the peso value of OFW remittances and exports, but makes imported fuel and food costlier. Use the live USD→PHP panel on the Habi map and BSP's official reference rate.",
    "sources": [
     {
-     "title": "Civi KPI panel (Frankfurter/ECB rates)",
+     "title": "Habi KPI panel (Frankfurter/ECB rates)",
      "url": "https://www.frankfurter.app/"
     },
     {
@@ -66,7 +66,7 @@
      "url": "https://openstat.psa.gov.ph/"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -80,7 +80,7 @@
      "url": "https://lawphil.net/executive/execord/eo1987/eo_209_1987.html"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -98,7 +98,7 @@
      "url": "https://dotr.gov.ph/"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -116,7 +116,7 @@
      "url": "https://lawphil.net/statutes/repacts/ra2024/ra_12064_2024.html"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -130,7 +130,7 @@
      "url": "https://lawphil.net/statutes/repacts/ra2023/ra_11954_2023.html"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -144,7 +144,7 @@
      "url": "https://lawphil.net/statutes/repacts/ra2022/ra_11934_2022.html"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -162,7 +162,7 @@
      "url": "https://notices.philgeps.gov.ph/"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -176,7 +176,7 @@
      "url": "https://www.dbm.gov.ph/"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -190,7 +190,7 @@
      "url": "https://www.dpwh.gov.ph/"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -204,7 +204,7 @@
      "url": "https://lawphil.net/statutes/repacts/ra2012/ra_10175_2012.html"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -222,7 +222,7 @@
      "url": "https://privacy.gov.ph/"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -236,7 +236,7 @@
      "url": "https://lawphil.net/statutes/repacts/ra2018/ra_11032_2018.html"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -250,7 +250,7 @@
      "url": "https://lawphil.net/statutes/repacts/ra2022/ra_11697_2022.html"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -264,7 +264,7 @@
      "url": "https://lawphil.net/statutes/repacts/ra2021/ra_11596_2021.html"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -278,7 +278,7 @@
      "url": "https://lawphil.net/statutes/repacts/ra2012/ra_10354_2012.html"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -292,7 +292,7 @@
      "url": "https://lawphil.net/statutes/repacts/ra2003/ra_9211_2003.html"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -306,7 +306,7 @@
      "url": "https://lawphil.net/statutes/repacts/ra2015/ra_10667_2015.html"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -320,7 +320,7 @@
      "url": "https://lawphil.net/statutes/repacts/ra1991/ra_7160_1991.html"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -334,7 +334,7 @@
      "url": "https://openstat.psa.gov.ph/"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -348,7 +348,7 @@
      "url": "https://openstat.psa.gov.ph/"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -362,7 +362,7 @@
      "url": "https://www.deped.gov.ph/"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -376,7 +376,7 @@
      "url": "https://psc.gov.ph/"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -390,7 +390,7 @@
      "url": "https://www.fdcp.ph/"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -408,7 +408,7 @@
      "url": "https://www.phivolcs.dost.gov.ph/"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   },
   {
@@ -422,7 +422,7 @@
      "url": "https://www.foi.gov.ph/"
     }
    ],
-   "by": "Civi starter",
+   "by": "Habi starter",
    "neutral": true
   }
  ]

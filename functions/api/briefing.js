@@ -1,10 +1,10 @@
-// Civi Daily Briefing API.
+// Habi Daily Briefing API.
 // GET  /api/briefing            -> {prefs, items} for the logged-in user (RLS: own rows only)
 // POST /api/briefing {action:"prefs", ...}      save preferences (email/push need explicit consent flags; see supabase/migrations/20261029105518_briefing.sql)
 // POST /api/briefing {action:"read", id}         mark an item read
 // POST /api/briefing {action:"push_sub", sub}    store a Web Push subscription (only if push_on with consent)
 // POST /api/briefing {action:"push_unsub", endpoint}
-// Civi never emails from here: digests are sent by the n8n workflow to opt-in subscribers only.
+// Habi never emails from here: digests are sent by the n8n workflow to opt-in subscribers only.
 import { json, configured, notConfigured, sb, currentUser, sameOrigin, fail } from "../_lib.js";
 const CONSENT_VERSION = "briefing-2026-10-29";
 export async function onRequestGet({ request, env }) {

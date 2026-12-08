@@ -53,7 +53,7 @@ E = [
 ]
 def check(u):
     try:
-        r = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0 CiviDirectoryCheck"}), timeout=15); return "live" if r.status == 200 else str(r.status)
+        r = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0 HabiDirectoryCheck"}), timeout=15); return "live" if r.status == 200 else str(r.status)
     except urllib.error.HTTPError as e: return "live-bot-protected" if e.code in (403, 429, 503) else str(e.code)
     except Exception: return "unreachable"
 p = "data/directory_hub.json"; d = json.load(open(p)); have = {i["url"] for i in d["items"]}

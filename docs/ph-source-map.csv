@@ -32,7 +32,7 @@ Open Data Philippines,Open data,https://data.gov.ph,200,200,SPA; CSV/XLSX per da
 eGov PH / eGovPH app,eGov services,https://e.gov.ph,200,none,HTML/app (login),n/a,C,Citizen services need eGovPH account - not for ingestion,
 DICT,eGov,https://dict.gov.ph,403,403,HTML,weekly,B,Link only,
 FOI portal,Requests,https://www.foi.gov.ph,403,403,web form,n/a,D,Submit FOI request (account + valid ID) on foi.gov.ph,
-PAGASA,Disaster,https://www.pagasa.dost.gov.ph,200,none,HTML/bulletins,hourly,A,Scrape bulletins (already in Civi),9
+PAGASA,Disaster,https://www.pagasa.dost.gov.ph,200,none,HTML/bulletins,hourly,A,Scrape bulletins (already in Habi),9
 PANAHON (PAGASA),Disaster,https://www.panahon.gov.ph,200,200,map/JSON,hourly,A,Read public endpoints politely,
 PHIVOLCS earthquakes,Disaster,https://earthquake.phivolcs.dost.gov.ph,200,none,HTML table,real-time,A,Scrape latest quakes table,10
 NDRRMC sitreps,Disaster,https://ndrrmc.gov.ph,403,403,PDF,per event,B,Link only; use GDACS/ReliefWeb,

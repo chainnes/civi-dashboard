@@ -8,7 +8,7 @@ export async function onRequestGet({ request, env }) {
     const [topics, replies, mine] = await Promise.all([sb(env, "lounge_topics_ranked?select=*&limit=200"), sb(env, "lounge_replies_public?select=*&order=created_at.asc&limit=2000"),
       me ? sb(env, `lounge_votes?select=topic_id&user_id=eq.${me.user.id}`, { token: me.token }) : []]);
     const voted = new Set(mine.map(v => v.topic_id));
-    return json({ items: topics.map(t => ({ id: t.id, title: t.title, cat: t.cat, starter: t.body, sources: t.sources || [], by: t.is_seed ? "Civi starter" : t.handle, votes: t.votes, voted: voted.has(t.id),
+    return json({ items: topics.map(t => ({ id: t.id, title: t.title, cat: t.cat, starter: t.body, sources: t.sources || [], by: t.is_seed ? "Habi starter" : t.handle, votes: t.votes, voted: voted.has(t.id),
       replies: replies.filter(r => r.topic_id === t.id).map(r => ({ by: r.handle, body: r.body, time: r.created_at })) })) });
   } catch (e) { return fail(e); }
 }

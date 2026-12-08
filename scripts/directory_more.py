@@ -208,7 +208,7 @@ E = [
 ]
 S="Scholarships"; L="Life & safety"; NA="Nature & wildlife"; AN="Animal protection & sanctuaries"; Z="Zoos, parks & pasyalan"
 E += [
-(S,"Civi Scholarships page (26 programs)","","#/scholarships",G,"Open Civi's full list of local and abroad scholarships.",""),
+(S,"Habi Scholarships page (26 programs)","","#/scholarships",G,"Open Habi's full list of local and abroad scholarships.",""),
 (S,"CHED Tulong Dunong / StuFAPs","","https://ched.gov.ph/stufaps/",G,"CHED student financial assistance programs.",""),
 (S,"TESDA scholarships (TWSP / PESFA)","","https://www.tesda.gov.ph/About/TESDA/47",G,"TESDA training scholarship programs.",""),
 (S,"OWWA scholarships (EDSP / ELAP)","","https://owwa.gov.ph/",G,"Education programs for OFW dependents.",""),
@@ -373,23 +373,23 @@ E += [
 ]
 
 E += [
-("Promos, sales & discounts","Shopee PH promos","","https://shopee.ph/m/sale",P,"Official promo page. Check the official page for current promo mechanics; Civi doesn't verify individual deals.",""),
-("Promos, sales & discounts","Lazada PH campaigns","","https://www.lazada.com.ph/",P,"Official promo page. Check the official page for current promo mechanics; Civi doesn't verify individual deals.",""),
-("Promos, sales & discounts","SM Supermalls promos","","https://www.smsupermalls.com/",P,"Official promo page. Check the official page for current promo mechanics; Civi doesn't verify individual deals.",""),
-("Promos, sales & discounts","Ayala Malls promos","","https://www.ayalamalls.com/promos",P,"Official promo page. Check the official page for current promo mechanics; Civi doesn't verify individual deals.",""),
-("Promos, sales & discounts","Robinsons Malls promos","","https://www.robinsonsmalls.com/",P,"Official promo page. Check the official page for current promo mechanics; Civi doesn't verify individual deals.",""),
-("Promos, sales & discounts","Cebu Pacific seat sales","","https://www.cebupacificair.com/en-PH/pages/plan-trip/promos",P,"Official promo page. Check the official page for current promo mechanics; Civi doesn't verify individual deals.",""),
-("Promos, sales & discounts","Philippine Airlines promos","","https://www.philippineairlines.com/en/ph/home/deals",P,"Official promo page. Check the official page for current promo mechanics; Civi doesn't verify individual deals.",""),
-("Promos, sales & discounts","AirAsia promos","","https://www.airasia.com/en/gb/promotions",P,"Official promo page. Check the official page for current promo mechanics; Civi doesn't verify individual deals.",""),
-("Promos, sales & discounts","GCash promos","","https://www.gcash.com/promos",P,"Official promo page. Check the official page for current promo mechanics; Civi doesn't verify individual deals.",""),
-("Promos, sales & discounts","Maya promos","","https://www.maya.ph/promos",P,"Official promo page. Check the official page for current promo mechanics; Civi doesn't verify individual deals.",""),
-("Promos, sales & discounts","BPI card promos","","https://www.bpi.com.ph/personal/rewards-and-promotions",P,"Official promo page. Check the official page for current promo mechanics; Civi doesn't verify individual deals.",""),
-("Promos, sales & discounts","BDO deals","","https://www.bdo.com.ph/personal/promos",P,"Official promo page. Check the official page for current promo mechanics; Civi doesn't verify individual deals.",""),
-("Promos, sales & discounts","Metrobank promos","","https://www.metrobank.com.ph/promos",P,"Official promo page. Check the official page for current promo mechanics; Civi doesn't verify individual deals.",""),
-("Promos, sales & discounts","Grab PH promos","","https://www.grab.com/ph/promo/",P,"Official promo page. Check the official page for current promo mechanics; Civi doesn't verify individual deals.",""),
-("Promos, sales & discounts","Klook PH deals","","https://www.klook.com/en-PH/promo/",P,"Official promo page. Check the official page for current promo mechanics; Civi doesn't verify individual deals.",""),
-("Promos, sales & discounts","DTI e-Presyo / SRP","","https://www.dti.gov.ph/konsyumer/e-presyo/",G,"Official prices/SRP to check fair prices. Check the official page for current promo mechanics; Civi doesn't verify individual deals.",""),
-("Promos, sales & discounts","DTI sales promo permits","","https://www.dti.gov.ph/konsyumer/sales-promotion/",G,"DTI rules and permits for sales promotions; know your consumer rights. Check the official page for current promo mechanics; Civi doesn't verify individual deals.",""),
+("Promos, sales & discounts","Shopee PH promos","","https://shopee.ph/m/sale",P,"Official promo page. Check the official page for current promo mechanics; Habi doesn't verify individual deals.",""),
+("Promos, sales & discounts","Lazada PH campaigns","","https://www.lazada.com.ph/",P,"Official promo page. Check the official page for current promo mechanics; Habi doesn't verify individual deals.",""),
+("Promos, sales & discounts","SM Supermalls promos","","https://www.smsupermalls.com/",P,"Official promo page. Check the official page for current promo mechanics; Habi doesn't verify individual deals.",""),
+("Promos, sales & discounts","Ayala Malls promos","","https://www.ayalamalls.com/promos",P,"Official promo page. Check the official page for current promo mechanics; Habi doesn't verify individual deals.",""),
+("Promos, sales & discounts","Robinsons Malls promos","","https://www.robinsonsmalls.com/",P,"Official promo page. Check the official page for current promo mechanics; Habi doesn't verify individual deals.",""),
+("Promos, sales & discounts","Cebu Pacific seat sales","","https://www.cebupacificair.com/en-PH/pages/plan-trip/promos",P,"Official promo page. Check the official page for current promo mechanics; Habi doesn't verify individual deals.",""),
+("Promos, sales & discounts","Philippine Airlines promos","","https://www.philippineairlines.com/en/ph/home/deals",P,"Official promo page. Check the official page for current promo mechanics; Habi doesn't verify individual deals.",""),
+("Promos, sales & discounts","AirAsia promos","","https://www.airasia.com/en/gb/promotions",P,"Official promo page. Check the official page for current promo mechanics; Habi doesn't verify individual deals.",""),
+("Promos, sales & discounts","GCash promos","","https://www.gcash.com/promos",P,"Official promo page. Check the official page for current promo mechanics; Habi doesn't verify individual deals.",""),
+("Promos, sales & discounts","Maya promos","","https://www.maya.ph/promos",P,"Official promo page. Check the official page for current promo mechanics; Habi doesn't verify individual deals.",""),
+("Promos, sales & discounts","BPI card promos","","https://www.bpi.com.ph/personal/rewards-and-promotions",P,"Official promo page. Check the official page for current promo mechanics; Habi doesn't verify individual deals.",""),
+("Promos, sales & discounts","BDO deals","","https://www.bdo.com.ph/personal/promos",P,"Official promo page. Check the official page for current promo mechanics; Habi doesn't verify individual deals.",""),
+("Promos, sales & discounts","Metrobank promos","","https://www.metrobank.com.ph/promos",P,"Official promo page. Check the official page for current promo mechanics; Habi doesn't verify individual deals.",""),
+("Promos, sales & discounts","Grab PH promos","","https://www.grab.com/ph/promo/",P,"Official promo page. Check the official page for current promo mechanics; Habi doesn't verify individual deals.",""),
+("Promos, sales & discounts","Klook PH deals","","https://www.klook.com/en-PH/promo/",P,"Official promo page. Check the official page for current promo mechanics; Habi doesn't verify individual deals.",""),
+("Promos, sales & discounts","DTI e-Presyo / SRP","","https://www.dti.gov.ph/konsyumer/e-presyo/",G,"Official prices/SRP to check fair prices. Check the official page for current promo mechanics; Habi doesn't verify individual deals.",""),
+("Promos, sales & discounts","DTI sales promo permits","","https://www.dti.gov.ph/konsyumer/sales-promotion/",G,"DTI rules and permits for sales promotions; know your consumer rights. Check the official page for current promo mechanics; Habi doesn't verify individual deals.",""),
 ]
 
 E += [
@@ -461,7 +461,7 @@ E += [
 ("Events & things to do","Megaworld Lifestyle Malls","","https://www.megaworldlifestylemalls.com/",P,"Official site with events at Megaworld malls (Uptown, Venice, Eastwood...).",""),
 ("Events & things to do","Legazpi Sunday Market (Makati)","","https://legazpi.ph/",P,"Weekend market info. Check schedule before going.",""),
 ("Meetups & conferences","AWS User Group PH (site)","","https://www.awsug.ph/",C,"AWS community in the Philippines.",""),
-("Promos, sales & discounts","Lazada promotions","","https://www.lazada.com.ph/wow/i/ph/promotion/",P,"Official promo page. Civi doesn't verify individual deals.",""),
+("Promos, sales & discounts","Lazada promotions","","https://www.lazada.com.ph/wow/i/ph/promotion/",P,"Official promo page. Habi doesn't verify individual deals.",""),
 ]
 
 # Learn farming (verified 2026-10-29)

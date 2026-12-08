@@ -1,4 +1,4 @@
-# Civi Setup Guide for Chai (step by step)
+# Habi PH Setup Guide for Chai (step by step)
 
 Hi Chai! Follow these in order. Each step says where to click. Take your time, at kung may error, i-screenshot mo lang. 💪
 
@@ -6,7 +6,7 @@ Hi Chai! Follow these in order. Each step says where to click. Take your time, a
 
 ## Step 1. Create the Supabase project
 1. Go to https://supabase.com/dashboard and sign in (GitHub or email).
-2. Click **New project**. Name: `civi`. Create a strong database password (save it in your password manager). Region: **Southeast Asia (Singapore)**. Click **Create**.
+2. If you already have the Supabase project, keep it. Do not recreate it and do not rename tables. For a brand-new project: click **New project**, name it `habi-ph`, create a strong database password (save it in your password manager), region **Southeast Asia (Singapore)**, then **Create**.
 3. Wait 1–2 minutes until it says ready.
 
 > Tip: Schema changes ship through Supabase's GitHub integration (working directory `.`, deploy to production when `main` updates). That is separate from Google login. "Unrecognized client_id" is an OAuth client mismatch, usually Google (Step 3), not the migration deploy.
@@ -29,7 +29,7 @@ The first seven files are the old `sql/001` … `007` scripts, in the same order
 After the merge that adds these files, open **Table Editor**. You should see tables like `profiles`, `petitions`, `favorites`, `directory_requests`.
 
 **Every later schema change:**
-1. On your computer, in the Civi folder, run `supabase migration new short_name` (install the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) once if you do not have it).
+1. On your computer, in the Habi folder, run `supabase migration new short_name` (install the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) once if you do not have it).
 2. Write the SQL in the new file it creates under `supabase/migrations/`. Use `IF NOT EXISTS`, `CREATE OR REPLACE`, `DROP POLICY IF EXISTS` before `CREATE POLICY`, and `ON CONFLICT DO NOTHING` for seed rows.
 3. Commit, open a pull request, merge to `main`.
 4. Supabase applies only that new file. Do not change a migration that already ran on production. Add another file instead.
@@ -39,10 +39,10 @@ Never put the `service_role` key, or any other secret, in a migration or in `sup
 > Tip: kapag nag-error ang deploy, huwag gumawa ng bagong file na may parehong pangalan. I-screenshot ang migration name at ang error.
 
 ## Step 3. Google login (OAuth)
-1. Go to https://console.cloud.google.com → create a project "Civi" → **APIs & Services → OAuth consent screen** (External; app name Civi; your email; add `chainnes.com` as authorized domain).
+1. Go to https://console.cloud.google.com. If the OAuth project already exists, keep it and set the consent-screen app name to **Habi PH**. For a new project, create one named `habi-ph`, then open **APIs & Services → OAuth consent screen** (External; app name Habi PH; your email; add `chainnes.com` as authorized domain).
 2. **Credentials → Create credentials → OAuth client ID → Web application.** Authorized redirect URI: `https://<your-project-ref>.supabase.co/auth/v1/callback` (copy it from Supabase **Authentication → Providers → Google**).
 3. Paste the Client ID and Client Secret into Supabase **Authentication → Providers → Google**, enable, Save.
-4. Supabase **Authentication → URL Configuration**: Site URL = `https://civi.chainnes.com` (or your pages.dev URL). Add redirect URL `https://civi.chainnes.com/auth-callback.html`.
+4. Supabase **Authentication → URL Configuration**: Site URL = `https://habi-ph.pages.dev`. Add redirect URL `https://habi-ph.pages.dev/auth-callback.html`. If a custom domain is attached later, add that origin too. Update the same URLs in the Google OAuth client if they still point at an older host.
 5. Copy **Project URL** and **anon public key** from **Settings → API**. Keep the `service_role` key secret: n8n lang ang gagamit nito.
 
 ## Step 4. privacy@ email alias
@@ -60,16 +60,16 @@ In your domain email (or Cloudflare **Email Routing**), create `privacy@chainnes
 
 ## Step 7. n8n credentials and imports
 1. In n8n: **Credentials → New**: 
-   - "Supabase Civi" = HTTP Header Auth with `apikey: <service_role>` and `Authorization: Bearer <service_role>` (or the Supabase credential type), URL = your Project URL.
+   - "Supabase service role" = HTTP Header Auth with `apikey: <service_role>` and `Authorization: Bearer <service_role>` (or the Supabase credential type), URL = your Project URL. If this credential already exists under another name, keep it and select it on the red nodes. Do not rename the n8n env var `CIVI_SITE_URL`; set its value to `https://habi-ph.pages.dev`.
    - "Resend" = HTTP Header Auth `Authorization: Bearer re_…`.
-2. **Workflows → Import from file**: `n8n/civi-ingest-workflow.json`, `n8n/civi-law-ingest-workflow.json`, `n8n/civi-briefing-workflow.json`. Open each, pick your credentials in the red nodes, Save, then **Activate**.
+2. **Workflows → Import from file**: `n8n/habi-ingest-workflow.json`, `n8n/habi-law-ingest-workflow.json`, `n8n/habi-briefing-workflow.json`. Open each, pick your credentials in the red nodes, Save, then **Activate**.
 3. Test the briefing first with only your own account opted in.
 > Web Push needs self-hosted n8n (not n8n Cloud). Optional.
 
 ## Step 8. Fix the git author, then push to GitHub
-The commits were made as "Civi Bot". Make yourself the author of **all** of them. In Terminal:
+If older commits list a bot as the author, make yourself the author of **all** of them. In Terminal:
 ```
-cd path/to/civi-mvp
+cd path/to/your-repo
 git config user.name "Charlene Cordero"
 git config user.email "charlenecordero28@gmail.com"
 git rebase -r --root --exec "git commit --amend --no-edit --reset-author"
@@ -79,21 +79,23 @@ git log --format='%h %an %ae' | head     # check: all should show your name
 
 Then create a **private** repo on GitHub (no README), and:
 ```
-git remote add origin https://github.com/<you>/civi.git
+git remote add origin https://github.com/<you>/<your-repo>.git
 git push -u origin main
 ```
 If you already pushed before the author fix: `git push --force-with-lease` (only on your own repo).
 
 ## Step 9. Cloudflare Pages
-1. Cloudflare → **Workers & Pages → Create → Pages → Connect to Git** → choose the repo.
+Pages projects cannot be renamed. Create a **new** project named `habi-ph` from this repo. The old project `civi-ph` stays as it is and will not pick up this name.
+1. Cloudflare → **Workers & Pages → Create → Pages → Connect to Git** → choose this repo. Project name: `habi-ph`.
 2. Framework preset: **None**. Build command: *(empty)*. Output directory: `/`. Deploy.
-3. **Settings → Variables and Secrets** (Production): `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `VOTER_SALT` (any long random text), `PAYPAL_URL`; optional `DONATE_URL`, `KOFI_URL`, `VAPID_PUBLIC_KEY`.
-4. Workers AI is declared in `wrangler.toml` as `[ai] binding = "AI"`. Turn on Workers AI for the account and accept the terms before the first deploy. Do not add the binding under **Settings → Bindings**; dashboard bindings are locked when `wrangler.toml` manages them. If the binding is missing at runtime, `/api/assist` and `/api/summarize` return 503 and the page uses keyword/FAQ matching.
-5. **Custom domains** → `civi.chainnes.com`.
-6. **Deployments → Retry/Redeploy** so the variables apply.
+3. The site URL is **https://habi-ph.pages.dev/**.
+4. **Settings → Variables and Secrets** (Production): `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `VOTER_SALT` (any long random text), `PAYPAL_URL`; optional `DONATE_URL`, `KOFI_URL`, `VAPID_PUBLIC_KEY`.
+5. Workers AI is declared in `wrangler.toml` as `[ai] binding = "AI"`. Turn on Workers AI for the account and accept the terms before the first deploy. Do not add the binding under **Settings → Bindings**; dashboard bindings are locked when `wrangler.toml` manages them. If the binding is missing at runtime, `/api/assist` and `/api/summarize` return 503 and the page uses keyword/FAQ matching.
+6. A custom domain is optional and is added on the **new** project. It is not moved from the old project.
+7. **Deployments → Retry/Redeploy** so the variables apply.
 
 ## Step 10. Hard refresh
-Open the site and press **Cmd + Shift + R** (Mac) or **Ctrl + Shift + R** (Windows). On phone: close the tab/app and reopen. The service worker cache name changes every release (`civi-beta-7` now).
+Open the site and press **Cmd + Shift + R** (Mac) or **Ctrl + Shift + R** (Windows). On phone: close the tab/app and reopen. The service worker cache name changes every release (`habi-beta-18` now).
 
 ## Step 11. Review directory requests and reports
 Supabase → **Table Editor**:
@@ -109,7 +111,7 @@ python3 scripts/fetch_events.py                                   # Luma events
 python3 scripts/directory_more.py                                 # re-check directory links
 python3 scripts/civic_transport.py                                # transport links
 ```
-Update `data/kpis_extra.json` by hand when DBM, BTr or PNP publish new numbers (always with source + date). Then bump `civi-beta-N` in `sw.js`, `git commit -am "Data refresh"`, `git push`.
+Update `data/kpis_extra.json` by hand when DBM, BTr or PNP publish new numbers (always with source + date). Then bump `habi-beta-N` in `sw.js`, `git commit -am "Data refresh"`, `git push`.
 
 ## Pre-open-beta checklist (target Jan 8, 2027)
 - [ ] Lawyer review of Privacy Policy, Terms, Disclaimer (RA 10173, NPC registration if needed)
@@ -135,6 +137,6 @@ Update `data/kpis_extra.json` by hand when DBM, BTr or PNP publish new numbers (
 | Map tiles slow/blocked | OSM light-use limit: move to MapTiler/Stadia. |
 
 ## Workers AI
-`wrangler.toml` declares `[ai] binding = "AI"` for the `civi-ph` Pages project. No API key. Dashboard bindings are locked while `wrangler.toml` manages them, so do not add Workers AI again under **Settings → Bindings**. Turn on Workers AI for the account and accept the terms, then redeploy from Git. If `env.AI` is missing, `/api/assist` and `/api/summarize` return 503 `{ "message": "Chatbot unavailable", "fallback": true }`. ✨ Ask and the help chat still use keyword and FAQ matching. Test: Academy → "paano mag-ipon" → ✨ Ask should show a green "AI: …" chip when the binding is present.
+`wrangler.toml` declares `[ai] binding = "AI"` for the `habi-ph` Pages project. No API key. Dashboard bindings are locked while `wrangler.toml` manages them, so do not add Workers AI again under **Settings → Bindings**. Turn on Workers AI for the account and accept the terms, then redeploy from Git. If `env.AI` is missing, `/api/assist` and `/api/summarize` return 503 `{ "message": "Chatbot unavailable", "fallback": true }`. ✨ Ask and the help chat still use keyword and FAQ matching. Test: Academy → "paano mag-ipon" → ✨ Ask should show a green "AI: …" chip when the binding is present.
 
-Weather on the map uses Open-Meteo, which needs no key. If Civi becomes a paid/commercial service, review Open-Meteo's terms (they have a commercial plan).
+Weather on the map uses Open-Meteo, which needs no key. If Habi becomes a paid/commercial service, review Open-Meteo's terms (they have a commercial plan).

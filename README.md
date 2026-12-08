@@ -1,12 +1,12 @@
-# Civi · Philippines Community Intel Hub (beta pilot)
+# Habi PH · the community intel hub (beta pilot)
 
-Civi is a mobile-first web app (installable PWA) that turns "doom scrolling" into learning about the Philippines: a live map of news, hazards, events and transport; a curated Directory of ~570 verified links; an Academy of step-by-step guides and in-house courses; civic tools (petitions, Sumbong reports, FOI, Project Watch); a respectful community "Usapang Bayan" lounge; and an opt-in Daily Briefing by email or push.
+Habi PH is a mobile-first web app (installable PWA) that turns "doom scrolling" into learning about the Philippines: a live map of news, hazards, events and transport; a curated Directory of ~570 verified links; an Academy of step-by-step guides and in-house courses; civic tools (petitions, Sumbong reports, FOI, Project Watch); a respectful community "Usapang Bayan" lounge; and an opt-in Daily Briefing by email or push.
 
-Owner: Charlene "Chai" Cordero · Domain: civi.chainnes.com · Status: closed beta from **Nov 17, 2026**, open beta target **Jan 8, 2027** (backup Jan 12).
+Owner: Charlene "Chai" Cordero · Site: https://habi-ph.pages.dev/ · Status: closed beta from **Nov 17, 2026**, open beta target **Jan 8, 2027** (backup Jan 12).
 
 ## License and contributing
 
-Civi is open source under the [MIT License](LICENSE) (Copyright 2026 chainnes). To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md): fork the repo, copy `.dev.vars.example` to `.dev.vars` (never commit it), and open a small pull request. A maintainer reviews every PR before merge.
+Habi is open source under the [MIT License](LICENSE) (Copyright 2026 chainnes). To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md): fork the repo, copy `.dev.vars.example` to `.dev.vars` (never commit it), and open a small pull request. A maintainer reviews every PR before merge.
 
 ## Ground rules (built into the code)
 - **Real data only.** Every figure has a source and an as-of date. No invented stats, earnings or results.
@@ -14,8 +14,8 @@ Civi is open source under the [MIT License](LICENSE) (Copyright 2026 chainnes). 
 - **No scraping** of Facebook/Instagram/TikTok. Respect each site's ToS and robots.txt. Facebook events come only from links that users submit.
 - **No keys in the frontend.** Secrets live in Cloudflare env vars or n8n credentials. Never commit `.env`, `.dev.vars`, `.n8n-local-login.txt` or `backups/`.
 - **Privacy (RA 10173).** RLS on every table, minimal data, consent text on every form, salted hashes instead of IPs.
-- **Brand listings are not endorsements.** Promo cards say "Civi doesn't verify individual deals."
-- **Civi never sends email itself.** Emails go through n8n + Resend, only to users who opted in.
+- **Brand listings are not endorsements.** Promo cards say "Habi doesn't verify individual deals."
+- **Habi never sends email itself.** Emails go through n8n + Resend, only to users who opted in.
 
 ## Features
 | Area | What it does |
@@ -45,12 +45,12 @@ Cloudflare Pages (static)          Pages Functions (functions/api/*)
 n8n (service_role, schedules) ───────┘  ingest news/events, LawPhil, Daily Briefing → Resend / Web Push
 Python scripts (scripts/*.py) → data/*.json snapshots (run by you, committed)
 ```
-**Demo mode:** if `/api` is unreachable (local preview), Civi reads `/data/*.json` and keeps accounts, posts and favorites in localStorage, clearly labeled.
+**Demo mode:** if `/api` is unreachable (local preview), Habi reads `/data/*.json` and keeps accounts, posts and favorites in localStorage, clearly labeled.
 
 ## Setup (short version; full beginner guide: `docs/SETUP_GUIDE_FOR_CHAI.md`)
 1. Supabase project (Singapore). Schema deploys from `supabase/migrations/` on merge to `main` (see below). Enable Email + Google auth.
 2. Fix git author on all commits, create a private GitHub repo, push.
-3. Cloudflare Pages → connect repo (no build, output `/`). Env vars: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `VOTER_SALT`, optional `PAYPAL_URL`, `DONATE_URL`, `KOFI_URL`, `VAPID_PUBLIC_KEY`. The Workers AI binding `AI` is in `wrangler.toml`. Do not add it again under Settings → Bindings; dashboard bindings are locked when `wrangler.toml` manages them. Redeploy.
+3. Cloudflare Pages cannot rename a project. Create a **new** Pages project named `habi-ph` from this repo (the old project `civi-ph` stays as it is). Framework preset: None. Build command: empty. Output directory: `/`. The site URL is https://habi-ph.pages.dev/. Env vars: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `VOTER_SALT`, optional `PAYPAL_URL`, `DONATE_URL`, `KOFI_URL`, `VAPID_PUBLIC_KEY`. The Workers AI binding `AI` is in `wrangler.toml`. Do not add it again under Settings → Bindings; dashboard bindings are locked when `wrangler.toml` manages them. Redeploy. Attach any custom domain on the new project; it is not moved from the old one.
 4. Resend: verify `mail.chainnes.com` (SPF/DKIM). n8n: import the 3 workflows in `n8n/`, add Supabase service_role + Resend credentials there only.
 5. privacy@chainnes.com alias, donate QR images in `assets/donate/`, `PAYPAL_URL`.
 6. Hard refresh after each deploy (`Cmd+Shift+R`).
@@ -68,8 +68,9 @@ Python scripts (scripts/*.py) → data/*.json snapshots (run by you, committed)
 | 5 | `supabase/migrations/20261029105517_empower.sql` | `sql/005_empower.sql` |
 | 6 | `supabase/migrations/20261029105518_briefing.sql` | `sql/006_briefing.sql` |
 | 7 | `supabase/migrations/20261029105520_ux.sql` | `sql/007_ux.sql` |
+| 8 | `supabase/migrations/20261208140000_habi_brand_copy.sql` | Habi PH wording in seeded Lounge text and briefing labels. Does not rename tables. |
 
-Those seven files are safe to run on an empty database and on a database where `sql/001`–`007` were already pasted in the SQL editor. They use `IF NOT EXISTS`, `CREATE OR REPLACE`, and `DROP POLICY IF EXISTS` before `CREATE POLICY`. Lounge starter rows use `ON CONFLICT (id) DO UPDATE`, so a second run refreshes the text and does not insert duplicates.
+The first seven files are safe to run on an empty database and on a database where `sql/001`–`007` were already pasted in the SQL editor. The eighth file only updates user-facing seed and briefing wording. They use `IF NOT EXISTS`, `CREATE OR REPLACE`, and `DROP POLICY IF EXISTS` before `CREATE POLICY`. Lounge starter rows use `ON CONFLICT (id) DO UPDATE`, so a second run refreshes the text and does not insert duplicates.
 
 **Later changes:** run `supabase migration new short_name`, edit only that new file, open a pull request, and merge to `main`. Do not edit a migration that has already been applied. Do not commit the service role key or any other secret. `supabase/config.toml` is the local CLI config from `supabase init` and only references `env(...)` names.
 
@@ -93,17 +94,17 @@ npx wrangler pages dev .        # with Functions; secrets in .dev.vars (never co
 Then bump the cache name in `sw.js`, commit and push.
 
 ## Docs
-- `docs/Civi_Project_Documentation.md/.docx`: functional (features, user flows)
+- `docs/Habi_Project_Documentation.md/.docx`: functional (features, user flows)
 - `docs/TECHNICAL_DOCUMENTATION.md/.docx`: architecture, schema, RLS, functions, n8n, data, i18n, SW, security
 - `docs/CODE_DOCUMENTATION.md/.docx`: every file, key functions, glossary
 - `docs/SETUP_GUIDE_FOR_CHAI.md/.docx`: beginner step-by-step
-- `docs/Civi_Case_Study`, `docs/Civi_Whitepaper`
+- `docs/Habi_Case_Study`, `docs/Habi_Whitepaper`
 
 ## Known limits
 OSM tiles are for light use only (switch to MapTiler/Stadia before open beta). Non-Tagalog dialects are partial and machine-assisted. Directory requests and reports are reviewed in the Supabase Table Editor (no admin page yet). Some government sites block automated checks; they are marked "site up".
 
 ## Update: Healthy lifestyle (Oct 29, 2026)
-New Academy course **Healthy lifestyle at nutrisyon** (`data/howto_health.json`, 6 modules: Pinggang Pinoy, tubig at tulog, galaw, mental health with NCMH 1553, checkup + PhilHealth YAKAP, food safety/bawas asukal-asin/tipid meals) and Directory set **Health & wellness apps/sites** (12 cards). Not medical advice; consult a doctor. SW cache `civi-beta-8`.
+New Academy course **Healthy lifestyle at nutrisyon** (`data/howto_health.json`, 6 modules: Pinggang Pinoy, tubig at tulog, galaw, mental health with NCMH 1553, checkup + PhilHealth YAKAP, food safety/bawas asukal-asin/tipid meals) and Directory set **Health & wellness apps/sites** (12 cards). Not medical advice; consult a doctor. SW cache `habi-beta-8`.
 
 ## Update: UX batch 4 (Oct 29, 2026)
 - **Theme everywhere:** Auto/Day/Night selector in the top bar (Auto follows Manila sunrise/sunset). Applies to every page, popups, menus, tooltips and modals; checked for WCAG AA text contrast in both themes.
@@ -113,6 +114,6 @@ New Academy course **Healthy lifestyle at nutrisyon** (`data/howto_health.json`,
 - **Readable popups** (up to 380 px), cleaner **Action Map** legend docked in the right panel ("Community event"; the source is in each point's details).
 - **Featured strip** at the top of every page (`data/featured.json`).
 - **Academy:** category chips, search, and ✨ Ask (Workers AI via `/api/assist` mode `academy`, keyword fallback).
-- Calm motion (CSS only, transform/opacity, 150–300 ms, off with reduced motion). SW cache `civi-beta-9`.
+- Calm motion (CSS only, transform/opacity, 150–300 ms, off with reduced motion). SW cache `habi-beta-9`.
 
 **AI chatbot / ✨ Ask:** `wrangler.toml` declares `[ai] binding = "AI"`. No external API key. Dashboard bindings are locked while `wrangler.toml` manages them, so do not add Workers AI again under Settings → Bindings. If `env.AI` is missing, `/api/assist` and `/api/summarize` answer `{ "message": "Chatbot unavailable", "fallback": true }` with status 503, and the page keeps keyword and FAQ matching.

@@ -1,5 +1,5 @@
 """Builds data/civic_transport.json: community-built civic tech + Transport & Schedules (Land/Air/Water).
-Links only to official pages; Civi never copies schedules or fares (they change). Checked Oct 29, 2026 (PHT).
+Links only to official pages; Habi never copies schedules or fares (they change). Checked Oct 29, 2026 (PHT).
 link: 'live' = HTTP 200; 'bot-protected' = site answered 403/406/bot challenge (up, but blocks scripts)."""
 import json
 C = "2026-10-29"; CT = "Civic tech & community-built"; LA, AI, WA = "Transport: Land", "Transport: Air", "Transport: Water"
@@ -47,6 +47,6 @@ I = [
  (WA, "Montenegro Lines", "", "https://www.montenegrolines.com/", "Ferry and RoRo routes. " + SCH, "bot-protected"),
 ]
 items = [dict(cat=c, name=n, abbr=a, url=u, desc=d, link=l, checked=C) for c, n, a, u, d, l in I]
-json.dump({"as_of": C, "note": "Links only to official/own pages. Civi does not copy schedules or fares; always check the official site. Community-built sites are not government.", "items": items},
+json.dump({"as_of": C, "note": "Links only to official/own pages. Habi does not copy schedules or fares; always check the official site. Community-built sites are not government.", "items": items},
           open("data/civic_transport.json", "w"), ensure_ascii=False, indent=1)
 from collections import Counter; print(Counter(i["cat"] for i in items))

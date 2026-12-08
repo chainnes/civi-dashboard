@@ -1,5 +1,5 @@
-/* Civi beta hub. Vanilla JS. The browser holds NO keys: all Supabase calls go through /api/* Pages Functions.
-   If /api returns 503 (Supabase not configured, e.g. local preview), Civi runs in DEMO MODE: data from /data/*.json,
+/* Habi beta hub. Vanilla JS. The browser holds NO keys: all Supabase calls go through /api/* Pages Functions.
+   If /api returns 503 (Supabase not configured, e.g. local preview), Habi runs in DEMO MODE: data from /data/*.json,
    accounts/posts stored only in this browser's localStorage, clearly labeled. */
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -7,9 +7,9 @@ const CAT = { "Government": "#5aa9ff", "Laws & Policy": "#b48cff", "Disaster & W
   "Health": "#ff8fb1", "Environment": "#36f1b8", "Security": "#ff8a3d", "Transport & Infrastructure": "#7ee0ff", "Education": "#ffe36e", "Sports": "#4dd2a5",
   "Entertainment": "#f78bff", "Other": "#9aa8bb" };
 const STYPES = ["News outlet", "Government / agency", "Community", "User-submitted"];
-const state = { lang: localStorage.getItem("civi.lang") || "en", user: null, demo: false, cats: new Set(Object.keys(CAT)), stypes: new Set(STYPES), cache: {} };
-const t = k => (CIVI_I18N[state.lang] || {})[k] || CIVI_I18N.en[k] || k;
-const device = localStorage.getItem("civi.device") || (localStorage.setItem("civi.device", crypto.randomUUID()), localStorage.getItem("civi.device"));
+const state = { lang: localStorage.getItem("habi.lang") || "en", user: null, demo: false, cats: new Set(Object.keys(CAT)), stypes: new Set(STYPES), cache: {} };
+const t = k => (HABI_I18N[state.lang] || {})[k] || HABI_I18N.en[k] || k;
+const device = localStorage.getItem("habi.device") || (localStorage.setItem("habi.device", crypto.randomUUID()), localStorage.getItem("habi.device"));
 const toast = m => { const e = $("#toast"); e.textContent = m; e.classList.remove("hidden"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.add("hidden"), 3200); };
 async function api(path, opts = {}) {
   try {
@@ -22,8 +22,8 @@ async function api(path, opts = {}) {
 }
 const data = async n => state.cache[n] ||= await fetch(`/data/${n}.json`).then(r => r.json());
 const ago = s => { const d = new Date(s); if (isNaN(d)) return ""; const h = (Date.now() - d) / 36e5; return h < 1 ? "just now" : h < 24 ? `${h | 0}h ago` : h < 24 * 60 ? `${(h / 24) | 0}d ago` : d.toLocaleDateString("en-PH"); };
-const demoStore = { get: k => JSON.parse(localStorage.getItem("civi.demo." + k) || "[]"), set: (k, v) => localStorage.setItem("civi.demo." + k, JSON.stringify(v)) };
-const footer = (cls = "") => `<footer class="footer glass ${cls}"><a href="#/privacy">${t("privacy")}</a><a href="#/terms">${t("terms")}</a><a href="#/disclaimer">${t("disclaimer")}</a><a href="#/donate">💛 ${t("donate")}</a>${state.lang !== "en" ? `<a href="#" class="i18n-fb" onclick="event.preventDefault();translationFeedback()">✎ ${t("suggest_tr")}</a>` : ""}<a href="mailto:privacy@chainnes.com">privacy@chainnes.com</a><span>© Chainnes · Civi beta</span></footer>`;
+const demoStore = { get: k => JSON.parse(localStorage.getItem("habi.demo." + k) || "[]"), set: (k, v) => localStorage.setItem("habi.demo." + k, JSON.stringify(v)) };
+const footer = (cls = "") => `<footer class="footer glass ${cls}"><a href="#/privacy">${t("privacy")}</a><a href="#/terms">${t("terms")}</a><a href="#/disclaimer">${t("disclaimer")}</a><a href="#/donate">💛 ${t("donate")}</a>${state.lang !== "en" ? `<a href="#" class="i18n-fb" onclick="event.preventDefault();translationFeedback()">✎ ${t("suggest_tr")}</a>` : ""}<a href="mailto:privacy@chainnes.com">privacy@chainnes.com</a><span>© Chainnes · Habi PH</span></footer>`;
 const chipDisc = (k, cls = "warn") => `<span class="chip ${cls}" title="${esc(t(k))}">ⓘ ${esc(t(k))}</span>`;
 
 /* ---------- i18n + auth chrome ---------- */
@@ -36,8 +36,8 @@ function applyI18n() {
 function renderAuthBtn() { const b = $("#authBtn"); b.textContent = state.user ? `@${state.user.handle} · ${t("logout")}` : t("login"); }
 async function loadMe() {
   const r = await api("auth/me");
-  if (r.demo) { state.demo = true; state.user = JSON.parse(localStorage.getItem("civi.demo.user") || "null"); }
-  else { state.user = r.user || null; if (state.user && civiRef().ref_source && !localStorage.getItem("civi.ref.sent")) api("auth/referral", { method: "POST", body: civiRef() }).then(x => { if (!x.error && !x.demo) localStorage.setItem("civi.ref.sent", 1); }); }
+  if (r.demo) { state.demo = true; state.user = JSON.parse(localStorage.getItem("habi.demo.user") || "null"); }
+  else { state.user = r.user || null; if (state.user && habiRef().ref_source && !localStorage.getItem("habi.ref.sent")) api("auth/referral", { method: "POST", body: habiRef() }).then(x => { if (!x.error && !x.demo) localStorage.setItem("habi.ref.sent", 1); }); }
   renderAuthBtn();
 }
 function openModal(html) { $("#modalCard").innerHTML = html; $("#modal").classList.remove("hidden"); }
@@ -47,7 +47,7 @@ function authModal(mode = "login") {
   const su = mode === "signup";
   openModal(`<div class="row spread"><h2 style="margin:0">${su ? t("signup") : t("login")}</h2><button class="btn ghost sm" data-close>✕</button></div>
   ${state.demo ? `<div class="disc">Demo mode: Supabase is not connected here, so your demo account lives only in this browser. No data leaves your device.</div>` : ""}
-  <p class="sub">Civi keeps only your email and a public handle. <a href="#/privacy" data-close>Privacy Policy</a></p>
+  <p class="sub">Habi keeps only your email and a public handle. <a href="#/privacy" data-close>Privacy Policy</a></p>
   <button class="btn ghost" id="gBtn" style="width:100%;margin:6px 0">🟢 ${t("google")}</button>
   <div style="text-align:center;color:var(--mute);margin:6px">or</div>
   <form id="authForm"><label>${t("email")}<input type="email" name="email" required autocomplete="email"></label>
@@ -63,13 +63,13 @@ function authModal(mode = "login") {
   f.onsubmit = async e => {
     e.preventDefault(); const v = Object.fromEntries(new FormData(f));
     if (su && !v.consent) return toast("Please accept the Terms and Privacy Policy");
-    if (state.demo) { state.user = { handle: v.handle || v.email.split("@")[0].replace(/[^a-z0-9_]/gi, "").slice(0, 20).toLowerCase(), demo: true }; localStorage.setItem("civi.demo.user", JSON.stringify(state.user)); closeModal(); renderAuthBtn(); route(); return toast("Demo account created on this device"); }
-    const r = await api(su ? "auth/signup" : "auth/login", { method: "POST", body: { ...v, consent: !!v.consent, ...civiRef() } });
+    if (state.demo) { state.user = { handle: v.handle || v.email.split("@")[0].replace(/[^a-z0-9_]/gi, "").slice(0, 20).toLowerCase(), demo: true }; localStorage.setItem("habi.demo.user", JSON.stringify(state.user)); closeModal(); renderAuthBtn(); route(); return toast("Demo account created on this device"); }
+    const r = await api(su ? "auth/signup" : "auth/login", { method: "POST", body: { ...v, consent: !!v.consent, ...habiRef() } });
     if (r.error) return toast("Failed: " + r.error); if (r.check_email) { closeModal(); return toast("Check your email to confirm your account"); }
     await loadMe(); closeModal(); route();
   };
 }
-$("#authBtn").onclick = async () => { if (!state.user) return authModal(); if (state.demo) localStorage.removeItem("civi.demo.user"); else await api("auth/logout", { method: "POST" }); state.user = null; renderAuthBtn(); route(); };
+$("#authBtn").onclick = async () => { if (!state.user) return authModal(); if (state.demo) localStorage.removeItem("habi.demo.user"); else await api("auth/logout", { method: "POST" }); state.user = null; renderAuthBtn(); route(); };
 const needLogin = () => { if (state.user) return false; toast(t("need_login")); authModal(); return true; };
 
 /* ---------- MAP (home): Philippines only, smooth zoom, learning labels, smart filters ---------- */
@@ -77,7 +77,7 @@ let maskLayer, selLayer, map, cluster, charts = [], labelLayer, regionLayer;
 const PH_BOUNDS = [[3.2, 114.0], [22.2, 128.2]];
 const KINDS = { news: "kind_news", hazard: "kind_hazard", event: "kind_event", user: "kind_user" };
 const RECENCY = { all: 0, "24h": 24, "7d": 168, "30d": 720 };
-const FKEY = "civi.filters.v2";
+const FKEY = "habi.filters.v2";
 const loadF = () => { try { const f = JSON.parse(localStorage.getItem(FKEY) || "null"); if (f) return { off: Object.fromEntries(Object.entries(f.off || {}).map(([k, v]) => [k, new Set(v)])), rec: f.rec || "all", open: f.open ?? innerWidth >= 900, glance: f.glance ?? true }; } catch {} return { off: {}, rec: "all", open: innerWidth >= 900, glance: true }; };
 state.f = loadF();
 const saveF = () => localStorage.setItem(FKEY, JSON.stringify({ off: Object.fromEntries(Object.entries(state.f.off).map(([k, v]) => [k, [...v]])), rec: state.f.rec, open: state.f.open, glance: state.f.glance }));
@@ -115,7 +115,7 @@ async function viewMap() {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   map = L.map("map", { zoomControl: false, minZoom: 5, maxZoom: 16, maxBounds: PH_BOUNDS, maxBoundsViscosity: 1, zoomSnap: .25, zoomDelta: .5, wheelPxPerZoomLevel: 110, wheelDebounceTime: 30, zoomAnimation: !reduce, inertia: true, worldCopyJump: false }).setView([12.3, 122.4], 6);
   // OSM standard tiles (light use only per OSM tile policy; switch to MapTiler/Stadia before open beta). Other countries are covered by a mask, so only PH shows.
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { className: "civi-tiles", bounds: PH_BOUNDS, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Boundaries: geoBoundaries (NAMRIA/PSA/OCHA, CC BY 3.0 IGO)', maxZoom: 18 }).addTo(map);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { className: "habi-tiles", bounds: PH_BOUNDS, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Boundaries: geoBoundaries (NAMRIA/PSA/OCHA, CC BY 3.0 IGO)', maxZoom: 18 }).addTo(map);
   const home = () => innerWidth >= 900 ? map.flyToBounds([[4.6, 116.9], [21.1, 126.6]], { paddingTopLeft: [state.f.glance ? 400 : 110, 60], paddingBottomRight: [state.f.open ? 320 : 40, 40], duration: reduce ? 0 : .8 }) : map.flyTo([12.0, 122.3], 5.25, { duration: reduce ? 0 : .8 });
   home();
   const [geo, items, kpis, gaz] = await Promise.all([data("geo_regions"), data("map_items"), data("kpis"), data("gazetteer")]);
@@ -144,15 +144,15 @@ async function viewMap() {
   const PL = await data("places"); // real city/municipality centroids (geoBoundaries ADM2/ADM3)
   Object.entries(PL.provinces).forEach(([n, v]) => !n.startsWith("NCR") && LB.province.push(lbl(v.ll, n, "p"))); PL.places.filter(p => p.lvl === "city").forEach(p => LB.city.push(lbl(p.ll, p.n, "c")));
   labelLayer = L.layerGroup({ pane: "labels" }).addTo(map);
-  if (!localStorage.getItem("civi.labels.v3")) {
-    if (localStorage.getItem("civi.labels") === "0") { localStorage.setItem("civi.locnames", "0"); localStorage.setItem("civi.labels", "1"); }
-    localStorage.removeItem("civi.icons");
-    localStorage.setItem("civi.labels.v3", "1");
+  if (!localStorage.getItem("habi.labels.v3")) {
+    if (localStorage.getItem("habi.labels") === "0") { localStorage.setItem("habi.locnames", "0"); localStorage.setItem("habi.labels", "1"); }
+    localStorage.removeItem("habi.icons");
+    localStorage.setItem("habi.labels.v3", "1");
   }
-  const drawOn = () => localStorage.getItem("civi.labels") !== "0";
-  const namesOn = () => localStorage.getItem("civi.locnames") !== "0";
-  const nameOff = () => { try { return new Set(JSON.parse(localStorage.getItem("civi.label.names") || "[]")); } catch { return new Set(); } };
-  window.civiNameOff = nameOff;
+  const drawOn = () => localStorage.getItem("habi.labels") !== "0";
+  const namesOn = () => localStorage.getItem("habi.locnames") !== "0";
+  const nameOff = () => { try { return new Set(JSON.parse(localStorage.getItem("habi.label.names") || "[]")); } catch { return new Set(); } };
+  window.habiNameOff = nameOff;
   const drawLabels = () => {
     labelLayer.clearLayers();
     const z = map.getZoom(), b = map.getBounds().pad(.1), hide = nameOff();
@@ -160,7 +160,7 @@ async function viewMap() {
     show.forEach(k => LB[k].forEach(m => !hide.has(m._name) && b.contains(m.getLatLng()) && labelLayer.addLayer(m)));
     $("#map").dataset.z = Math.floor(z);
   };
-  window.civiDrawLabels = drawLabels;
+  window.habiDrawLabels = drawLabels;
   const lt = $("#lblTog");
   const syncLt = () => {
     const on = drawOn(), names = namesOn();
@@ -171,10 +171,10 @@ async function viewMap() {
     lt.title = t("labels_hint");
     if (!on) map.closePopup();
   };
-  window.civiSyncDraw = syncLt;
+  window.habiSyncDraw = syncLt;
   syncLt();
   map.on("zoomend moveend", drawLabels); drawLabels();
-  lt.onclick = () => { localStorage.setItem("civi.labels", drawOn() ? "0" : "1"); syncLt(); };
+  lt.onclick = () => { localStorage.setItem("habi.labels", drawOn() ? "0" : "1"); syncLt(); };
   $("#zIn").onclick = () => map.zoomIn(.75); $("#zOut").onclick = () => map.zoomOut(.75); $("#zHome").onclick = home;
   // place search -> flyTo
   const places = [...regionLayer.getLayers().map(l => ({ n: l.feature.properties.name, lvl: "region", b: l.getBounds() })), ...PL.places.map(p => ({ n: p.n, lvl: "city", ll: p.ll, region: p.p + ", " + p.r })), ...Object.entries(PL.provinces).map(([n, v]) => ({ n, lvl: "province", ll: v.ll, region: v.r })), { n: "QC", lvl: "city", ll: PL.places.find(p => p.n === "Quezon City")?.ll, region: "Quezon City" }].filter(p => p.b || p.ll);
@@ -196,11 +196,11 @@ async function viewMap() {
   $$(".mobile-toggle [data-sheet]").forEach(b => b.onclick = () => { const id = b.dataset.sheet, el = $("#" + id), other = $(id === "glance" ? "#fpanel" : "#glance"); other.classList.remove("sheet-open"); el.classList.toggle("sheet-open"); el.classList.remove("collapsed"); });
   renderFilters(all); drawPins(all); renderKpis(kpis); renderCatChart(kpis); renderLatest(all); renderMapList(all);
   $("#hudBottom").innerHTML = `${legendMini()} · <span>${t("updated")} ${ago(items.fetched_at)}</span>`;
-  window.civiMapExtras?.({ map, all, geo, mask: maskLayer, home });
+  window.habiMapExtras?.({ map, all, geo, mask: maskLayer, home });
   queueWelcome({ all, kpis });
 }
 /* ---------- welcome popup (map start; uses data the dashboard already loaded) ---------- */
-const WELCOME_DAY = "civi.welcome.day";
+const WELCOME_DAY = "habi.welcome.day";
 const manilaDay = (d = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 const welcomeHiddenToday = () => localStorage.getItem(WELCOME_DAY) === manilaDay();
 const onMapPage = () => /^#\/map|^#?$/.test(location.hash) && $("#map");
@@ -246,7 +246,7 @@ function featuredRows(F) {
   const page = F && F.pages && F.pages.map;
   if (!Array.isArray(page)) return [];
   return page.filter(f => f && f.t && f.u).slice(0, 2).map(f => {
-    let source = "Civi";
+    let source = "Habi";
     try { if (/^https?:/i.test(f.u)) source = new URL(f.u).host.replace(/^www\./, ""); } catch {}
     return { text: `${f.i ? f.i + " " : ""}${state.lang === "tl" && f.tl ? f.tl : f.t}`, url: f.u, source, when: F.as_of || "" };
   });
@@ -264,7 +264,7 @@ function wxRow(wx) {
 let welcomeShown = false, welcomeCtx = null;
 function welcomeRows() {
   if (!welcomeCtx) return [];
-  return [...hazardRows(welcomeCtx.all), quakeRow(welcomeCtx.kpis), wxRow(window._civiWx), ...featuredRows(welcomeCtx.featured)].filter(Boolean);
+  return [...hazardRows(welcomeCtx.all), quakeRow(welcomeCtx.kpis), wxRow(window._habiWx), ...featuredRows(welcomeCtx.featured)].filter(Boolean);
 }
 function bindWelcome() {
   $("#welcomeGo").onclick = () => closeWelcome(false);
@@ -319,7 +319,7 @@ async function openWelcome(ctx) {
   document.addEventListener("keydown", trap, true);
   $("#welcomeGo").focus();
   el._prev = prev;
-  if ($(".tour-box")) { window._civiTourPending = window._civiTourPending ?? 0; $$(".tour-hl,.tour-box").forEach(n => n.remove()); }
+  if ($(".tour-box")) { window._habiTourPending = window._habiTourPending ?? 0; $$(".tour-hl,.tour-box").forEach(n => n.remove()); }
 }
 function closeWelcome(skipDay, opts) {
   const el = $("#welcome");
@@ -332,8 +332,8 @@ function closeWelcome(skipDay, opts) {
     const prev = el._prev;
     el.remove();
     if (prev && prev.isConnected && typeof prev.focus === "function") prev.focus();
-    const step = window._civiTourPending;
-    window._civiTourPending = null;
+    const step = window._habiTourPending;
+    window._habiTourPending = null;
     if (opts && opts.resumeTour === false) return;
     if (step != null && onMapPage() && typeof startTour === "function") startTour(step);
   };
@@ -342,7 +342,7 @@ function closeWelcome(skipDay, opts) {
   const timer = setTimeout(finish, 280);
   el.addEventListener("transitionend", e => { if (e.propertyName !== "opacity") return; clearTimeout(timer); finish(); }, { once: true });
 }
-document.addEventListener("civi:wx", () => {
+document.addEventListener("habi:wx", () => {
   if (!$("#welcome") || $("#welcomeList [data-k=wx]")) return;
   paintWelcome(document.activeElement?.id === "welcomeGo");
 });
@@ -350,7 +350,7 @@ const legendMini = () => `<span><span class="legend-dot" style="--c:#38e1ff"></s
 function refresh() { const a = state._all; renderFilters(a); drawPins(a); renderLatest(a); renderMapList(a); }
 function selectRegion(n) { // real region outline + fitBounds (replaces the old bounds rectangle)
   if (!map || !state._geo) return; if (selLayer) map.removeLayer(selLayer); const f = state._geo.features.find(f => f.properties.name === n); if (!f) return;
-  const ce = L.geoJSON(f).getBounds().getCenter(); document.dispatchEvent(new CustomEvent("civi:place", { detail: { name: n, ll: [ce.lat, ce.lng] } }));
+  const ce = L.geoJSON(f).getBounds().getCenter(); document.dispatchEvent(new CustomEvent("habi:place", { detail: { name: n, ll: [ce.lat, ce.lng] } }));
   selLayer = L.geoJSON(f, { interactive: false, style: { color: "#ffc24b", weight: 3, opacity: .95, fillColor: "#ffc24b", fillOpacity: .08 } }).addTo(map);
   const vis = sel => { const e = $(sel); return e && !e.classList.contains("pp-hide") && !e.classList.contains("collapsed") && innerWidth >= 900; };
   map.flyToBounds(selLayer.getBounds(), { paddingTopLeft: [vis("#glance") ? 420 : 40, 70], paddingBottomRight: [vis("#fpanel") ? 330 : 40, 60], duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : .9 }); }
@@ -364,14 +364,14 @@ function renderFilters(all) {
   $("#fCount").textContent = active ? `${visible(all).length}/${all.length}` : `${all.length}`;
   $("#fChips").innerHTML = active ? [...groups, ["prov"], ["city"]].flatMap(([g]) => [...(state.f.off[g] || [])].map(v => `<button class="chip warn" data-unhide="${esc(g)}|${esc(v)}" aria-label="${esc(t("show"))} ${esc(lab(g, v))}">⊘ ${esc(lab(g, v))} ✕</button>`)).join("") + (state.f.rec !== "all" ? `<span class="chip ok">⏱ ${esc(t("rec_" + state.f.rec))}</span>` : "") : `<span class="sub" style="font-size:11px">${t("f_all_on")}</span>`;
   $("#fGroups").innerHTML = `<details class="fg" open><summary>⏱ ${t("f_recency")}</summary><div class="seg" role="radiogroup">${Object.keys(RECENCY).map(r => `<button role="radio" aria-checked="${state.f.rec === r}" class="${state.f.rec === r ? "on" : ""}" data-rec="${r}">${t("rec_" + r)}</button>`).join("")}</div></details>` +
-    groups.map(([g, label]) => { if (g === "region" && window.civiLocTree) return civiLocTree(all, label); const opts = state._opts[g], off = state.f.off[g] || new Set(), on = opts.filter(o => !off.has(o.v)).length;
+    groups.map(([g, label]) => { if (g === "region" && window.habiLocTree) return habiLocTree(all, label); const opts = state._opts[g], off = state.f.off[g] || new Set(), on = opts.filter(o => !off.has(o.v)).length;
       return `<details class="fg" data-g="${g}" ${sessionStorage.getItem("fg." + g) === "1" ? "open" : ""}><summary>${esc(label)} <span class="chip">${on}/${opts.length}</span></summary>
       ${opts.length > 6 ? `<input type="search" class="fq" placeholder="${esc(t("search"))}" aria-label="${esc(t("search"))} ${esc(label)}">` : ""}
       <div class="row fa"><button class="btn ghost sm" data-all>${t("select_all")}</button><button class="btn ghost sm" data-none>${t("unselect_all")}</button></div>
       <ul class="fl">${opts.map(o => `<li data-v="${esc(o.v)}"><label><input type="checkbox" ${off.has(o.v) ? "" : "checked"} value="${esc(o.v)}">${g === "cat" ? `<span class="legend-dot" style="--c:${CAT[o.v] || "#9aa8bb"}"></span>` : ""}<span class="fl-n">${esc(lab(g, o.v))}</span><span class="fl-c">${o.n}</span></label><button class="only" data-only="${esc(o.v)}" aria-label="${esc(t("only"))} ${esc(lab(g, o.v))}">${t("only")}</button></li>`).join("")}</ul></details>`; }).join("");
   $$("#fGroups [data-rec]").forEach(b => b.onclick = () => { state.f.rec = b.dataset.rec; saveF(); refresh(); });
   $$("#fChips [data-unhide]").forEach(b => b.onclick = () => { const [g, v] = b.dataset.unhide.split("|"); state.f.off[g]?.delete(v); saveF(); refresh(); });
-  window.civiLocWire?.(all); $$("#fGroups details[data-g]:not([data-g=loc])").forEach(d => { const g = d.dataset.g;
+  window.habiLocWire?.(all); $$("#fGroups details[data-g]:not([data-g=loc])").forEach(d => { const g = d.dataset.g;
     d.addEventListener("toggle", () => sessionStorage.setItem("fg." + g, d.open ? "1" : "0"));
     d.querySelector(".fq")?.addEventListener("input", e => { const q = e.target.value.toLowerCase(); $$("li", d).forEach(li => li.hidden = !li.textContent.toLowerCase().includes(q)); });
     d.querySelector("[data-all]").onclick = () => { delete state.f.off[g]; saveF(); refresh(); };
@@ -393,7 +393,7 @@ function drawPins(all) {
     const m = L.marker([i.ll[0] + j[0], i.ll[1] + j[1]], { icon: L.divIcon({ className: "", html: `<div class="pin" style="--c:${CAT[i.cat] || "#9aa8bb"}"></div>`, iconSize: [14, 14] }) });
     m.bindPopup(card(i), { maxWidth: 400, minWidth: 260 }); m._item = i; cluster.addLayer(m);
   });
-  if (localStorage.getItem("civi.pins") !== "0") map.addLayer(cluster); window.civiHover?.(cluster);
+  if (localStorage.getItem("habi.pins") !== "0") map.addLayer(cluster); window.habiHover?.(cluster);
 }
 function renderMapList(all) { const el = $("#mapList"); if (!el) return; el.innerHTML = `<h2>${t("map_list")}</h2><ul>${visible(all).map(i => `<li><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a> (${esc(i.cat)}, ${esc(i.place || "")}, ${esc(i.source)})</li>`).join("")}</ul>`; }
 function renderLatest(all) {
@@ -454,7 +454,7 @@ async function viewLounge() {
     $$("#ltabs button").forEach(b => b.onclick = () => { cur = b.dataset.c; draw(); });
     $("#topics").innerHTML = items.filter(x => cur === "All" || x.cat === cur).map(x => `<article class="topic glass" data-id="${esc(x.id)}">
      <div class="vote"><button data-act="vote" aria-label="Upvote" ${x.voted ? 'style="border-color:var(--lime)"' : ""}>▲</button><b>${x.votes || 0}</b></div>
-     <div style="flex:1;position:relative">${favBtn("topic", x.id, x.title, "#/lounge")}<div class="row"><span class="chip" style="color:${CAT[x.cat] || "#ccc"}">${esc(x.cat)}</span>${x.by === "Civi starter" ? `<span class="chip ok">${t("starter")} · neutral</span>` : `<span class="chip">@${esc(x.by)}</span>`}</div>
+     <div style="flex:1;position:relative">${favBtn("topic", x.id, x.title, "#/lounge")}<div class="row"><span class="chip" style="color:${CAT[x.cat] || "#ccc"}">${esc(x.cat)}</span>${x.by === "Habi starter" ? `<span class="chip ok">${t("starter")} · neutral</span>` : `<span class="chip">@${esc(x.by)}</span>`}</div>
      <h4 style="margin-top:6px">${esc(x.title)}</h4>${x.starter ? `<div class="starter">${esc(x.starter)}</div>` : ""}
      ${(x.sources || []).length ? `<div style="font-size:12px">Sources: ${x.sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join(" · ")}</div>` : ""}
      <details style="margin-top:6px"><summary style="cursor:pointer;color:var(--mute);font-size:12px">${(x.replies || []).length} replies · ${t("reply")}</summary>
@@ -490,14 +490,14 @@ async function viewAcademy() {
   page(`<h1>🎓 Academy</h1><p class="sub">Free learning: civic know-how and skills. Links go to the original providers.</p>
    <h2>Civic know-how</h2><div class="grid">${civic.map(([n, u, d]) => `<div class="card glass"><h4>${n}</h4><p>${d}</p><a href="${u}" target="_blank" rel="noopener">Start ↗</a></div>`).join("")}</div>
    <h2>Free courses</h2><div class="grid">${(a.online || []).map(c => `<div class="card glass"><span class="chip">${esc(c.by)}</span><h4>${esc(c.name)}</h4><p>${esc(c.tags || "")}</p><a href="${esc(c.url)}" target="_blank" rel="noopener">Open ↗</a></div>`).join("")}</div>
-   <div class="card glass sims" style="margin-top:14px"><span class="chip ok">Beta: playable now</span><h4>🎮 Civi Sims</h4><p><a href="#/sim"><b>${esc(t("sim_title"))} ▶</b></a> (budget & policy trade-offs with the real FY 2026 DBM GAA). Coming in Phase 2: <b>Datu</b> of a precolonial barangay, <b>Solarpunk Philippines 2050</b>, and career sims (pilot, banker, investor, farmer, teacher, LGU mayor) to help you discover what you want to do.</p></div>`);
+   <div class="card glass sims" style="margin-top:14px"><span class="chip ok">Beta: playable now</span><h4>🎮 Habi Sims</h4><p><a href="#/sim"><b>${esc(t("sim_title"))} ▶</b></a> (budget & policy trade-offs with the real FY 2026 DBM GAA). Coming in Phase 2: <b>Datu</b> of a precolonial barangay, <b>Solarpunk Philippines 2050</b>, and career sims (pilot, banker, investor, farmer, teacher, LGU mayor) to help you discover what you want to do.</p></div>`);
 }
 
 /* ---------- SHARE ---------- */
 function viewShare() {
   page(`<h1>🔗 ${t("share_title")}</h1><p class="sub">${t("share_help")}</p>
    <div class="card glass"><form id="sf" class="row"><input type="url" name="url" required placeholder="https://…" style="flex:1"><button class="btn">${t("share_btn")}</button></form>
-   <div class="disc">Only the link, its public title/caption and thumbnail are stored. Civi does not download videos. TikTok/YouTube use their official oEmbed. Shared links are labeled <b>User-submitted</b> and are the sharer's responsibility. ${t("d_third")}</div><div id="sres"></div></div>
+   <div class="disc">Only the link, its public title/caption and thumbnail are stored. Habi does not download videos. TikTok/YouTube use their official oEmbed. Shared links are labeled <b>User-submitted</b> and are the sharer's responsibility. ${t("d_third")}</div><div id="sres"></div></div>
    <h2>Your shared links</h2><div class="grid" id="mine"></div>`);
   const mine = () => $("#mine").innerHTML = demoStore.get("links").map(i => `<div class="card glass">${card(i)}</div>`).join("") || `<p class="sub">${state.demo ? "None yet (demo: stored in this browser)." : "See them on the map."}</p>`;
   mine();
@@ -520,21 +520,21 @@ function guessCat(x) { const R = [["Disaster & Weather", /typhoon|flood|quake|ba
 /* ---------- MORE: donate, premium, sims, about ---------- */
 async function viewMore() {
     page(`<h1>✨ More</h1><div class="grid">
-   <div class="card glass"><h4>💛 ${t("donate")}</h4><p>Civi is free and pre-revenue. Donations help pay hosting and data costs.</p><a class="btn" href="#/donate">${t("donate")} · GCash · Maya · MariBank</a></div>
+   <div class="card glass"><h4>💛 ${t("donate")}</h4><p>Habi is free and pre-revenue. Donations help pay hosting and data costs.</p><a class="btn" href="#/donate">${t("donate")} · GCash · Maya · MariBank</a></div>
    <div class="card glass"><h4>⭐ ${t("premium")}</h4><p>We're studying what people would pay for (alerts for your province, data exports, ad-free, deeper analytics). Tell us what you'd use.</p>
-     <form id="wl"><label class="row" style="font-size:12px"><input type="checkbox" name="f" value="alerts" style="width:auto"> Province alerts</label><label class="row" style="font-size:12px"><input type="checkbox" name="f" value="exports" style="width:auto"> Data exports (CSV)</label><label class="row" style="font-size:12px"><input type="checkbox" name="f" value="sims" style="width:auto"> Civi Sims early access</label><label class="row" style="font-size:12px"><input type="checkbox" name="f" value="analytics" style="width:auto"> Deeper analytics</label>
+     <form id="wl"><label class="row" style="font-size:12px"><input type="checkbox" name="f" value="alerts" style="width:auto"> Province alerts</label><label class="row" style="font-size:12px"><input type="checkbox" name="f" value="exports" style="width:auto"> Data exports (CSV)</label><label class="row" style="font-size:12px"><input type="checkbox" name="f" value="sims" style="width:auto"> Habi Sims early access</label><label class="row" style="font-size:12px"><input type="checkbox" name="f" value="analytics" style="width:auto"> Deeper analytics</label>
      <button class="btn sm" style="margin-top:6px">${t("waitlist")}</button></form><p style="font-size:11px;color:var(--mute)">Uses your account email only to tell you when Premium opens. Leave anytime.</p></div>
-   <div class="card glass sims"><span class="chip ok">Beta: playable</span><h4>🎮 Civi Sims: ${esc(t("sim_title"))}</h4><p>Reallocate the real FY 2026 national budget (DBM GAA), pick policies, see illustrative outcomes, then share your suggestion in the Lounge.</p><a class="btn" href="#/sim">Play ▶</a><p style="font-size:11px;color:var(--mute)">Coming later (Phase 2): Datu of precolonial Philippines · Solarpunk Philippines · career sims (pilot, banker, investor, farmer, teacher, LGU mayor).</p></div>
-   <div class="card glass"><h4>ℹ️ About Civi</h4><p>Knowledge as the people's tool. A Chainnes product in beta pilot. Open data, official sources, community voices.</p><a href="#/privacy">${t("privacy")}</a> · <a href="#/terms">${t("terms")}</a> · <a href="#/disclaimer">${t("disclaimer")}</a></div></div>`);
+   <div class="card glass sims"><span class="chip ok">Beta: playable</span><h4>🎮 Habi Sims: ${esc(t("sim_title"))}</h4><p>Reallocate the real FY 2026 national budget (DBM GAA), pick policies, see illustrative outcomes, then share your suggestion in the Lounge.</p><a class="btn" href="#/sim">Play ▶</a><p style="font-size:11px;color:var(--mute)">Coming later (Phase 2): Datu of precolonial Philippines · Solarpunk Philippines · career sims (pilot, banker, investor, farmer, teacher, LGU mayor).</p></div>
+   <div class="card glass"><h4>ℹ️ About Habi PH</h4><p>Habi PH is the community intel hub for the Philippines. Knowledge as the people's tool. A Chainnes product in beta pilot. Open data, official sources, community voices.</p><a href="#/privacy">${t("privacy")}</a> · <a href="#/terms">${t("terms")}</a> · <a href="#/disclaimer">${t("disclaimer")}</a></div></div>`);
   $("#wl").onsubmit = async e => { e.preventDefault(); if (needLogin()) return; const f = $$("#wl input:checked").map(i => i.value);
-    if (state.demo) { localStorage.setItem("civi.demo.waitlist", JSON.stringify(f)); return toast("Saved on this device (demo)"); }
+    if (state.demo) { localStorage.setItem("habi.demo.waitlist", JSON.stringify(f)); return toast("Saved on this device (demo)"); }
     const r = await api("waitlist", { method: "POST", body: { features: f } }); toast(r.error ? "Failed" : "You're on the waitlist 💛"); };
 }
 
 /* ---------- LEGAL PAGES ---------- */
 const LEGAL = {
  privacy: `<h1>Privacy Policy</h1><p class="sub">Beta draft, last updated Oct 29, 2026. Written to follow the Data Privacy Act of 2012 (<a href="https://lawphil.net/statutes/repacts/ra2012/ra_10173_2012.html" target="_blank" rel="noopener">RA 10173</a>). Pending legal review.</p>
- <h2>Who we are</h2><p>Civi is a beta project of Chainnes. Personal information controller contact: <b><a href="mailto:privacy@chainnes.com">privacy@chainnes.com</a></b>. Data Protection Officer: <b>[to be appointed]</b>.</p>
+ <h2>Who we are</h2><p>Habi is a beta project of Chainnes. Personal information controller contact: <b><a href="mailto:privacy@chainnes.com">privacy@chainnes.com</a></b>. Data Protection Officer: <b>[to be appointed]</b>.</p>
  <h2>What we collect</h2><ul><li><b>Browsing (no account):</b> nothing personal. Your language choice, onboarding hint and a random device id are kept in your browser's localStorage.</li>
  <li><b>Account:</b> email address, a public handle and display name, sign-in method (email or Google). From Google we receive only your email and basic profile, not your contacts or files.</li>
  <li><b>What you post:</b> topics, replies, votes, reports, shared links (URL plus its public title/caption/thumbnail), and Premium interest choices.</li>
@@ -545,25 +545,25 @@ const LEGAL = {
  <h2>Retention</h2><p>Account data is kept while your account is active and deleted within 30 days after you ask us to delete it. Posts may be kept anonymized ("deleted user") to keep threads readable, unless you ask for full removal. Rate-limit records are kept up to 30 days. Waitlist entries are deleted when Premium launches or when you opt out.</p>
  <h2>Daily Briefing (in-app, email, push)</h2><p>The in-app briefing is on by default and uses your chosen topics and optional place (province/city from PSGC). Email and push are <b>off by default</b> and start only after you tick a consent box; we record when you consented. For email we use your account email and send through our email provider (a processor bound to process it only for this purpose). For push we store your device's push address and keys from your browser and delete them when you turn push off. Every email has a one-click unsubscribe, and you can change or turn off any channel in Briefing settings anytime. Briefing items are kept 30 days. Briefings contain links to public sources only; we don't track opens or clicks in emails.</p>
  <h2>Your rights</h2><p>Under RA 10173 you may be informed, access, object, correct, erase or block, get a copy (data portability), and claim damages. You can file a complaint with the <a href="https://privacy.gov.ph/" target="_blank" rel="noopener">National Privacy Commission</a>. To exercise your rights, email <b><a href="mailto:privacy@chainnes.com">privacy@chainnes.com</a></b>.</p>
- <h2>Cookies & local storage</h2><p>Logged-in sessions use secure, HttpOnly cookies set by Civi. localStorage holds language, device id and (in demo mode) your demo posts. No ad or analytics cookies.</p>
+ <h2>Cookies & local storage</h2><p>Logged-in sessions use secure, HttpOnly cookies set by Habi. localStorage holds language, device id and (in demo mode) your demo posts. No ad or analytics cookies.</p>
  <h2>Children</h2><p>Accounts are for users 13 and older. Minors should have a parent or guardian's guidance.</p>
  <h2>Security & breaches</h2><p>Row-level security in the database, no keys in the browser, encryption in transit. If a breach affects you, we will notify you and the NPC as the law requires.</p>`,
  terms: `<h1>Terms of Use</h1><p class="sub">Beta draft, last updated Oct 29, 2026. Pending legal review.</p>
- <h2>Beta</h2><p>Civi is in beta. Features may change or break, and data may be incomplete.</p>
- <h2>Your content</h2><p>You own what you post, and you're responsible for it. You give Civi permission to display it on the service. Don't post private information about others, hate speech, threats, harassment, illegal content, or copyrighted material you have no right to share. Respect the Data Privacy Act and the Cybercrime Prevention Act.</p>
- <h2>Petitions & Sumbungan ng Bayan</h2><p>Report issues and public projects, not individuals. Do not name or show private persons. Every factual claim must cite a source. Accusations against officials belong with the Ombudsman, COA or the courts. Online libel is punishable under RA 10175. Civi never sends petitions, letters or FOI requests on your behalf; you send them yourself. Signer names are private by default. Photos are stripped of EXIF/GPS in your browser before upload.</p>
- <h2>Daily Briefing</h2><p>The briefing collects items already on Civi and links to their original sources. Civi doesn't write or verify the news; machine-generated summaries are labeled and may contain errors. Email and push are optional, sent only with your consent, and you can stop them anytime (one-click unsubscribe or Briefing settings). Delivery times are approximate and the briefing is not an emergency alert service: follow PAGASA, PHIVOLCS, NDRRMC and your LGU for warnings.</p>
+ <h2>Beta</h2><p>Habi is in beta. Features may change or break, and data may be incomplete.</p>
+ <h2>Your content</h2><p>You own what you post, and you're responsible for it. You give Habi permission to display it on the service. Don't post private information about others, hate speech, threats, harassment, illegal content, or copyrighted material you have no right to share. Respect the Data Privacy Act and the Cybercrime Prevention Act.</p>
+ <h2>Petitions & Sumbungan ng Bayan</h2><p>Report issues and public projects, not individuals. Do not name or show private persons. Every factual claim must cite a source. Accusations against officials belong with the Ombudsman, COA or the courts. Online libel is punishable under RA 10175. Habi never sends petitions, letters or FOI requests on your behalf; you send them yourself. Signer names are private by default. Photos are stripped of EXIF/GPS in your browser before upload.</p>
+ <h2>Daily Briefing</h2><p>The briefing collects items already on Habi and links to their original sources. Habi doesn't write or verify the news; machine-generated summaries are labeled and may contain errors. Email and push are optional, sent only with your consent, and you can stop them anytime (one-click unsubscribe or Briefing settings). Delivery times are approximate and the briefing is not an emergency alert service: follow PAGASA, PHIVOLCS, NDRRMC and your LGU for warnings.</p>
  <h2>Moderation</h2><p>Posts reported by 3 or more different users are hidden automatically and may be reviewed. We may remove content or suspend accounts that break these terms.</p>
- <h2>Information & links</h2><p>Civi aggregates information from third-party sources and links to them. We don't guarantee accuracy, completeness or timeliness. Always verify with the official source.</p>
+ <h2>Information & links</h2><p>Habi aggregates information from third-party sources and links to them. We don't guarantee accuracy, completeness or timeliness. Always verify with the official source.</p>
  <h2>No professional advice</h2><p>Law links are references, not legal advice. Health, financial and safety information is general, not professional advice.</p>
- <h2>Emergencies</h2><p>Civi is not an emergency service. Call 911 or your LGU's official hotline.</p>
+ <h2>Emergencies</h2><p>Habi is not an emergency service. Call 911 or your LGU's official hotline.</p>
  <h2>Contact</h2><p><b><a href="mailto:privacy@chainnes.com">privacy@chainnes.com</a></b> (privacy and data requests)</p>`,
  disclaimer: `<h1>Disclaimers</h1><ul><li><b>Third-party data:</b> ${t("d_third")} Every item links to its source.</li><li><b>KPIs:</b> Official figures (PSA, World Bank, USGS) are labeled "official" and link to the source. The peso rate comes from ECB reference rates via Frankfurter, not BSP. Category counts are experimental keyword tags and may be wrong.</li>
  <li><b>Map locations:</b> Pins marked "≈ location" are placed by matching place names (PSGC) in the text, at province level, with a small offset so pins don't overlap. They are not exact addresses.</li>
  <li><b>Laws:</b> ${t("d_law")}</li><li><b>Translations:</b> Only English is human-written. All other languages are machine-assisted, pending native-speaker review. Tausug and Maguindanaon are low-confidence drafts. Logged-in users can send a better translation with “Suggest a better translation” (footer); suggestions are stored for community review.</li>
- <li><b>User content:</b> ${t("d_user")}</li><li><b>Emergencies:</b> ${t("d_emerg")}</li><li><b>Not government:</b> Civi is an independent project and is not affiliated with any government agency.</li></ul>`
+ <li><b>User content:</b> ${t("d_user")}</li><li><b>Emergencies:</b> ${t("d_emerg")}</li><li><b>Not government:</b> Habi is an independent project and is not affiliated with any government agency.</li></ul>`
 };
-const page = html => { const v = $("#view"); v.className = "page"; v.innerHTML = `<div id="featured" class="featured" aria-label="Featured"></div>` + html + footer(); scrollTo(0, 0); window.civiFeatured?.(); };
+const page = html => { const v = $("#view"); v.className = "page"; v.innerHTML = `<div id="featured" class="featured" aria-label="Featured"></div>` + html + footer(); scrollTo(0, 0); window.habiFeatured?.(); };
 
 /* ---------- router ---------- */
 const ROUTES = { map: viewMap, directory: viewDirectory, lounge: viewLounge, academy: viewAcademy, share: viewShare, more: viewMore,
@@ -576,8 +576,8 @@ function route() {
   $$("#dock a").forEach(a => a.classList.toggle("on", a.dataset.r === dock));
   (ROUTES[r] || viewMap)(); applyI18n();
 }
-$("#lang").innerHTML = CIVI_LANGS.map(([c, n]) => `<option value="${c}">${n}${c === "en" ? "" : " ·MT"}</option>`).join("");
-$("#lang").value = state.lang; $("#lang").onchange = e => { state.lang = e.target.value; localStorage.setItem("civi.lang", state.lang); route(); };
+$("#lang").innerHTML = HABI_LANGS.map(([c, n]) => `<option value="${c}">${n}${c === "en" ? "" : " ·MT"}</option>`).join("");
+$("#lang").value = state.lang; $("#lang").onchange = e => { state.lang = e.target.value; localStorage.setItem("habi.lang", state.lang); route(); };
 addEventListener("hashchange", () => route());
 loadMe().then(() => route());
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});

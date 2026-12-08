@@ -1,4 +1,4 @@
-"""Place tagger for Civi (used by fetch_hub.py and retag step). Matches city/HUC names + common aliases first,
+"""Place tagger for Habi (used by fetch_hub.py and retag step). Matches city/HUC names + common aliases first,
 then provinces, then 'Municipality, Province' pairs. Data: data/places.json (build_geo2.py). Ambiguous bare names skipped."""
 import json, re, pathlib
 D = pathlib.Path(__file__).resolve().parent.parent / "data"

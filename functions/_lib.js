@@ -18,14 +18,27 @@ export async function authApi(env, path, body, token) {
   const d = await r.json().catch(() => ({})); return { ok: r.ok, status: r.status, d };
 }
 export const cookies = req => Object.fromEntries((req.headers.get("cookie") || "").split(/;\s*/).filter(Boolean).map(c => { const i = c.indexOf("="); return [c.slice(0, i), decodeURIComponent(c.slice(i + 1))]; }));
+// Session cookies were renamed with the brand. Readers accept the old names so a logged-in
+// browser stays signed in; the next login or refresh writes habi_* and expires civi_*.
+export const ACCESS_COOKIE = "habi_at";
+export const REFRESH_COOKIE = "habi_rt";
+const LEGACY_ACCESS = "civi_at";
+const LEGACY_REFRESH = "civi_rt";
+const sessionCookie = (name, value, path, maxAge) => `${name}=${value}; Path=${path}; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
 export const setSession = (s) => [
-  `civi_at=${encodeURIComponent(s.access_token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${s.expires_in || 3600}`,
-  `civi_rt=${encodeURIComponent(s.refresh_token)}; Path=/api/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`];
-export const clearSession = () => ["civi_at=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0", "civi_rt=; Path=/api/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=0"];
+  sessionCookie(ACCESS_COOKIE, encodeURIComponent(s.access_token), "/", s.expires_in || 3600),
+  sessionCookie(REFRESH_COOKIE, encodeURIComponent(s.refresh_token), "/api/auth", 2592000),
+  sessionCookie(LEGACY_ACCESS, "", "/", 0),
+  sessionCookie(LEGACY_REFRESH, "", "/api/auth", 0)];
+export const clearSession = () => [
+  sessionCookie(ACCESS_COOKIE, "", "/", 0), sessionCookie(REFRESH_COOKIE, "", "/api/auth", 0),
+  sessionCookie(LEGACY_ACCESS, "", "/", 0), sessionCookie(LEGACY_REFRESH, "", "/api/auth", 0)];
+export function accessToken(request) { const c = cookies(request); return c[ACCESS_COOKIE] || c[LEGACY_ACCESS] || ""; }
+export function refreshToken(request) { const c = cookies(request); return c[REFRESH_COOKIE] || c[LEGACY_REFRESH] || ""; }
 export function withCookies(res, list) { const h = new Headers(res.headers); list.forEach(c => h.append("set-cookie", c)); return new Response(res.body, { status: res.status, headers: h }); }
 // Returns {token, user} or null. Verifies the token with Supabase on every call (no local JWT trust).
 export async function currentUser(request, env) {
-  const at = cookies(request).civi_at; if (!at) return null;
+  const at = accessToken(request); if (!at) return null;
   const r = await authApi(env, "user", null, at); return r.ok ? { token: at, user: r.d } : null;
 }
 // Same-origin check for state-changing requests (CSRF defense on top of SameSite=Lax).

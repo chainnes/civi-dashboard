@@ -1,11 +1,11 @@
-# Civi Code Documentation
+# Habi PH Code Documentation
 
 *Updated Oct 29, 2026 (PHT): adds map batch 3 (js/map2.js), events, directory expansion, Earn, Academy courses. See section 7 for the batch-3 file map.*
 
-For Chai: how the Civi code is organized, how data flows, what the key functions do, and what the technical words mean. Last updated Oct 29, 2026.
+For Chai: how the Habi code is organized, how data flows, what the key functions do, and what the technical words mean. Last updated Oct 29, 2026.
 
 ## 1. Big picture
-Civi is a static website plus small server functions:
+Habi is a static website plus small server functions:
 - **Frontend** (what runs in the browser): `index.html`, `css/hub.css`, `js/*.js`. Plain JavaScript, no build step. Libraries load from CDNs: Leaflet (map), Leaflet.markercluster (pin clusters), Chart.js (charts).
 - **Backend** (what runs on Cloudflare): `functions/api/*.js` = Cloudflare Pages Functions. They talk to Supabase using env vars. The browser never sees keys.
 - **Database**: Supabase (Postgres). Tables, security rules and functions are in `supabase/migrations/` (applied on merge to `main`). `sql/` only points there.
@@ -13,7 +13,7 @@ Civi is a static website plus small server functions:
 - **Static data**: `data/*.json` snapshots made by `scripts/*.py`. Used directly by the map, KPIs and directory, and as the demo-mode fallback.
 
 ## 2. Data flow
-1. A visitor opens Civi. `hub.js` calls `/api/auth/me`. If it gets 404/503, Civi switches to **demo mode** (localStorage only).
+1. A visitor opens Habi. `hub.js` calls `/api/auth/me`. If it gets 404/503, Habi switches to **demo mode** (localStorage only).
 2. The map loads `data/geo_regions.json` (region shapes), `data/map_items.json` (news/hazards/events), `data/kpis.json` + `data/kpis_extra.json` (at-a-glance numbers), `data/gazetteer.json` (PSGC places), plus user-shared links from `/api/map?kind=shared`.
 3. Every item gets a region by checking which region polygon contains its coordinates (point-in-polygon). Filters hide items by region, category, type, source type and recency.
 4. Actions (vote, post, petition, save) go to `/api/*`. The function reads the user's session cookie, calls Supabase with the user's token, and Postgres **RLS** decides what is allowed.
@@ -24,13 +24,13 @@ Civi is a static website plus small server functions:
 |---|---|
 | `index.html` | The single page shell: top bar, dock menu, `<main id="view">`, modal, toast, script tags. |
 | `auth-callback.html` | Landing page after Google/magic-link login; passes the session to `/api/auth`. |
-| `manifest.webmanifest`, `sw.js`, `icons/` | PWA install info and the service worker (offline cache `civi-beta-5`). |
+| `manifest.webmanifest`, `sw.js`, `icons/` | PWA install info and the service worker (offline cache `habi-beta-5`). |
 | `css/hub.css` | All styles: glass panels, map HUD, filters, carousels, tour, chat, accessibility modes. |
-| `js/i18n.js` | Languages list (`CIVI_LANGS`) and core UI strings (`CIVI_I18N`). |
-| `js/i18n_ux.js` | Strings for the UX batch (generated from `scripts/i18n_ux_src.py`). Merged into `CIVI_I18N`. |
-| `js/extras.js` | Referral tracking (`civiRef`), translation feedback modal. |
+| `js/i18n.js` | Languages list (`HABI_LANGS`) and core UI strings (`HABI_I18N`). |
+| `js/i18n_ux.js` | Strings for the UX batch (generated from `scripts/i18n_ux_src.py`). Merged into `HABI_I18N`. |
+| `js/extras.js` | Referral tracking (`habiRef`), translation feedback modal. |
 | `js/hub.js` | Core app: helpers, auth modal, **map**, filters, KPIs, Lounge, Share, More, legal pages, **router**. |
-| `js/sim.js` | Civi Sims (President budget sim) and the Donate page. |
+| `js/sim.js` | Habi Sims (President budget sim) and the Donate page. |
 | `js/empower.js` | Empower hub: petitions, Sumbungan ng Bayan, Project Watch, FOI helper, Know Your Rights, Impact, Action Map layer, Scholarships. |
 | `js/briefing.js` | Daily Briefing page, settings, email preview, push subscribe. |
 | `js/ux.js` | Favorites + Saved page, Directory carousels + smart search, Academy carousels + How-To guides, Help/FAQ, help chat, tour, accessibility toggles. Overrides some routes. |
@@ -63,14 +63,14 @@ Civi is a static website plus small server functions:
 | `viewMap()` | hub.js | Builds the map: PH bounds, inverse mask, region layer + popups, labels by zoom, place search, filter panel, KPIs. |
 | `regionOf(item, geo)` | hub.js | Point-in-polygon test to find an item's region. |
 | `visible(all)` | hub.js | Applies the filters (state.f) to the item list. |
-| `renderFilters()` / `onlyIn()` | hub.js | Draws filter groups with search, checkboxes, Select/Unselect all, Only, chips; saves to localStorage `civi.filters.v2`. |
+| `renderFilters()` / `onlyIn()` | hub.js | Draws filter groups with search, checkboxes, Select/Unselect all, Only, chips; saves to localStorage `habi.filters.v2`. |
 | `drawPins()` | hub.js | Puts pins into a zoom-aware cluster group. |
 | `renderKpis()` | hub.js | Groups and draws KPI rows + sparklines with source links. |
 | `favBtn()` / `viewSaved()` | ux.js | Star button and the Saved page; syncs with `/api/favorites` when logged in. |
 | `expand()` / `score()` | ux.js | Smart search: splits words, removes filler words, adds synonyms (e.g. "utang" → loan, Pag-IBIG, SSS), scores matches. |
 | `rowc()` / `wireCarousels()` | ux.js | Horizontal carousel rows with ‹ › and See more. |
-| `startTour(i)` | ux.js | Spotlight tour step i; remembers completion in `civi.tour`. |
-| `requestListing()` | ux.js | Directory "Request to add your website" form with client checks; demo mode saves to localStorage `civi.demo.dirreq`. |
+| `startTour(i)` | ux.js | Spotlight tour step i; remembers completion in `habi.tour`. |
+| `requestListing()` | ux.js | Directory "Request to add your website" form with client checks; demo mode saves to localStorage `habi.demo.dirreq`. |
 | **Honeypot** | | (glossary) A hidden form field people never see; bots fill it, so those submissions are ignored. |
 | `openChat()` / `botAnswer()` | ux.js | Help chat: FAQ matching in the browser, optional AI via `/api/assist`. |
 
@@ -84,16 +84,16 @@ Civi is a static website plus small server functions:
 ### js/map2.js (map batch 3, loaded after hub.js)
 | Function | What it does |
 |---|---|
-| `civiLocTree(all, label)` | Builds the Region › Province › City filter tree HTML from item `region/prov/city` tags (counts per node). |
-| `civiLocWire(all)` | Wires the tree: expand/collapse, checkbox cascade, search, "Only"; writes `state.f.off.region/prov/city`. |
-| `civiHover(cluster)` | On fine pointers (desktop), shows the item card as a tooltip on hover. |
+| `habiLocTree(all, label)` | Builds the Region › Province › City filter tree HTML from item `region/prov/city` tags (counts per node). |
+| `habiLocWire(all)` | Wires the tree: expand/collapse, checkbox cascade, search, "Only"; writes `state.f.off.region/prov/city`. |
+| `habiHover(cluster)` | On fine pointers (desktop), shows the item card as a tooltip on hover. |
 | `fine()` | `matchMedia("(pointer:fine)")` helper. |
-| `sun()` / `civiSun` / `_sunT` | NOAA-style sunrise/sunset for Manila (UTC+8); returns rise/set minutes and `day`. |
-| `themeMode()` / `applyTheme(mask)` | Auto/Day/Night (`localStorage civi.theme`); sets `html[data-theme]`, mask color, sunrise/sunset chip. |
-| `transport(map)` | Transport layer from `transport_map.json` + official links from `civic_transport.json` (airports, ports, rail lines/stations, bus terminals); toggle saved in `civi.layer.transport`. |
+| `sun()` / `habiSun` / `_sunT` | NOAA-style sunrise/sunset for Manila (UTC+8); returns rise/set minutes and `day`. |
+| `themeMode()` / `applyTheme(mask)` | Auto/Day/Night (`localStorage habi.theme`); sets `html[data-theme]`, mask color, sunrise/sunset chip. |
+| `transport(map)` | Transport layer from `transport_map.json` + official links from `civic_transport.json` (airports, ports, rail lines/stations, bus terminals); toggle saved in `habi.layer.transport`. |
 | `setHidden`, `renderMenu`, `syncPanels` | Per-panel hide toggles ("Panels" menu) saved in localStorage. |
 | `focus` (internal) | "Map only" mode (`body.map-focus`), Esc restores. |
-| `civiMapExtras(map, mask)` | Entry point called by `viewMap()` to add the toolbar, theme, transport and panels. |
+| `habiMapExtras(map, mask)` | Entry point called by `viewMap()` to add the toolbar, theme, transport and panels. |
 
 ### Changes in js/hub.js
 `maskLayer` now uses `data/ph_mask.json` (PH outline buffered outward ~3 km, fades out from zoom 8–10) so land is never clipped; `selLayer` draws the selected region's outline (NCR included); `itemKeys()` adds `esrc` (event source) and uses `region/prov/city`; `visible()` honors prov/city filters; labels and place search use `data/places.json`.
@@ -127,14 +127,14 @@ Civi is a static website plus small server functions:
 | **anon key / service_role key** | Supabase keys. anon = limited, obeys RLS (used by Functions). service_role = full access, bypasses RLS (only in n8n). |
 | **RLS (Row-Level Security)** | Database rules that decide, row by row, who can read or change data (e.g. you only see your own saved items). |
 | **RPC** | Remote Procedure Call: a database function called through the API (e.g. `add_favorite`), used to add checks and rate limits. |
-| **JWT / session cookie** | The signed login token; Civi stores it in an HttpOnly cookie so page scripts can't read it. |
+| **JWT / session cookie** | The signed login token; Habi stores it in an HttpOnly cookie so page scripts can't read it. |
 | **OAuth** | "Continue with Google" login standard. |
 | **Magic link** | Login by clicking a link sent to your email. |
 | **CSRF / same-origin check** | Protection so other sites can't trigger actions using your login. |
 | **Rate limit** | A cap on how often an action can be done, to stop spam. |
 | **Salted hash** | One-way scrambling of a value (device id + IP + secret salt) so it can be compared without storing the original. |
 | **localStorage** | Small storage inside your browser on this device (language, filters, demo data). |
-| **Demo mode** | Civi running without a backend; data stays in the browser. |
+| **Demo mode** | Habi running without a backend; data stays in the browser. |
 | **Leaflet** | Open-source map library. **Tiles** are the square map images; **OSM** = OpenStreetMap, the free community map. |
 | **GeoJSON** | Standard format for map shapes (region boundaries). |
 | **Inverse mask** | A huge polygon with the Philippines cut out as holes, drawn on top of the tiles so only PH shows. |
@@ -144,7 +144,7 @@ Civi is a static website plus small server functions:
 | **PSGC** | Philippine Standard Geographic Code (PSA): official codes for regions, provinces, cities, barangays. |
 | **geoBoundaries** | Open dataset of administrative boundaries (PH from NAMRIA/PSA/OCHA, CC BY 3.0 IGO). |
 | **oEmbed** | Official way platforms (TikTok, YouTube) share a post's title/thumbnail without scraping. |
-| **robots.txt** | A site's rules for automated visitors; Civi respects it. |
+| **robots.txt** | A site's rules for automated visitors; Habi respects it. |
 | **n8n** | Workflow automation tool that runs scheduled jobs. |
 | **Resend** | Email-sending service; **SPF/DKIM** are DNS records proving emails really come from chainnes.com. |
 | **Web Push / VAPID** | Browser notifications; VAPID keys identify the sender of push messages. |
@@ -164,7 +164,7 @@ Civi is a static website plus small server functions:
 - **Kratky / DWC / NFT**: hydroponics methods (passive jar; aerated deep water; thin nutrient film in channels).
 - **IPM**: Integrated Pest Management, observe first and use the least harmful control.
 - **Bot-protected**: the site answered 401/403/429 to our checker, which means it's up but blocks bots.
-- **Link-only source**: Civi links to the page but does not pull its data (no API or not allowed).
+- **Link-only source**: Habi links to the page but does not pull its data (no API or not allowed).
 - **as-of date**: the date a fact or link was last checked.
 
 ## Update (Oct 29, 2026): health batch
@@ -173,9 +173,9 @@ Civi is a static website plus small server functions:
 ## Update: UX batch 4 (Oct 29, 2026)
 | File | New / changed |
 |---|---|
-| `js/ux3.js` (new) | `themeSel()` top-bar theme selector; `civiFeatured(key)` featured strip; `weather(place)` / `civiWeather` Open-Meteo card; listens to `civi:place`. |
-| `js/map2.js` | `civiApplyTheme`, `civiThemeMode` (global); `zoomLoc()`, `civiHome()`; "Show points" (`#lyPins`); removes `#mapCtl`/`#actPanel` on leaving the map; calls `civiFeatured("map")`, `civiWeather()`. |
-| `js/hub.js` | Place suggestion list (`#placeSug`, ranked, keyboard); region click → `selectRegion`; wider popups; pins toggle; `selectRegion` dispatches `civi:place`; `page()` adds `#featured`; stats collapsed into one details; filter groups collapsed by default. |
+| `js/ux3.js` (new) | `themeSel()` top-bar theme selector; `habiFeatured(key)` featured strip; `weather(place)` / `habiWeather` Open-Meteo card; listens to `habi:place`. |
+| `js/map2.js` | `habiApplyTheme`, `habiThemeMode` (global); `zoomLoc()`, `habiHome()`; "Show points" (`#lyPins`); removes `#mapCtl`/`#actPanel` on leaving the map; calls `habiFeatured("map")`, `habiWeather()`. |
+| `js/hub.js` | Place suggestion list (`#placeSug`, ranked, keyboard); region click → `selectRegion`; wider popups; pins toggle; `selectRegion` dispatches `habi:place`; `page()` adds `#featured`; stats collapsed into one details; filter groups collapsed by default. |
 | `js/empower.js` | Action Map: "Community event", tidy grid legend, panel docked into the right HUD, button inside the map toolbar. |
 | `js/ux.js` | Academy: category chips (`data-ac`), search (`#acQ`), ✨ Ask (`#acAI`, `/api/assist` mode academy); `?add=1` opens the directory request form; synonyms ipon/savings/budget. |
 | `functions/api/assist.js` | `mode:"academy"`. |

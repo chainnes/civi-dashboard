@@ -1,4 +1,4 @@
-"""Civi Scholarships (Directory): official program pages only, each checked live. Entries whose official URLs all fail are dropped (listed in data/scholarships.json 'dropped').
+"""Habi Scholarships (Directory): official program pages only, each checked live. Entries whose official URLs all fail are dropped (listed in data/scholarships.json 'dropped').
 Deadlines are typical windows; when unsure: 'Check official site'. Re-run to re-verify."""
 import json, datetime, urllib.request, ssl, os, concurrent.futures as cf
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36", "Accept": "text/html,*/*"}

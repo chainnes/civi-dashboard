@@ -2,8 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Civi · Philippines Hub (beta)</title>
-<meta name="description" content="Civi: knowledge as the people's tool. A public, open-data dashboard of the Philippines. Beta pilot by Chainnes.">
+<title>Habi PH · the community intel hub</title>
+<meta name="description" content="Habi PH is the community intel hub for the Philippines: a public, open-data dashboard. Beta pilot by Chainnes.">
+<meta property="og:title" content="Habi PH · the community intel hub">
+<meta property="og:description" content="Habi PH is the community intel hub for the Philippines: a public, open-data dashboard. Beta pilot by Chainnes.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://habi-ph.pages.dev/">
+<meta property="og:site_name" content="Habi PH">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Habi PH · the community intel hub">
+<meta name="twitter:description" content="Habi PH is the community intel hub for the Philippines: a public, open-data dashboard. Beta pilot by Chainnes.">
 <meta name="theme-color" content="#05080f"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icons/icon.svg">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
@@ -13,7 +21,7 @@
 <body>
 <a href="#view" class="skip" data-i18n="skip_main">Skip to main content</a>
 <header class="topbar glass">
-  <a href="#/map" class="brand"><span class="logo">◉</span> Civi <span class="beta">BETA</span></a>
+  <a href="#/map" class="brand" aria-label="Habi PH, beta"><span class="logo" aria-hidden="true">◉</span><span class="brand-name">Habi</span><span class="brand-bayb" lang="fil" title="Habi in Baybayin" aria-hidden="true">ᜑᜊᜒ</span><span class="beta">BETA</span></a>
   <div class="top-actions">
     <a id="briefBtn" class="btn ghost sm" href="#/briefing" title="Your Daily Briefing" aria-label="Your Daily Briefing">📰</a>
     <select id="lang" aria-label="Language"></select>
@@ -38,6 +46,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="/js/migrate-storage.js"></script>
 <script src="/js/i18n.js"></script>
 <script src="/js/extras.js"></script>
 <script src="/js/hub.js"></script>

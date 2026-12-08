@@ -1,9 +1,9 @@
-# Civi · Project Documentation (Functional)
+# Habi PH · Project Documentation (Functional)
 
 Version: beta pilot, updated Oct 29, 2026 (PHT). Owner: Charlene "Chai" Cordero.
 
 ## 1. Purpose
-Civi is a Philippine community intel hub: a calmer alternative to social feeds full of trends, memes and anger. Instead of doom scrolling, Filipinos (especially youth) learn about the country, find official help fast, earn safely, and take part in their community. Tone: friendly Taglish, sourced, neutral.
+Habi PH is a Philippine community intel hub: a calmer alternative to social feeds full of trends, memes and anger. Instead of doom scrolling, Filipinos (especially youth) learn about the country, find official help fast, earn safely, and take part in their community. Tone: friendly Taglish, sourced, neutral.
 
 ## 2. Users
 - **Visitors** (no account): map, directory, academy, help, lounge reading.
@@ -34,7 +34,7 @@ Civi is a Philippine community intel hub: a calmer alternative to social feeds f
 - **Hover** a pin (desktop) to see the card; tap on mobile.
 - **🗺️ Map only** hides every panel (Esc to restore). **▦ Panels** lets you hide panels one by one.
 - **Theme**: Auto follows Manila sunrise/sunset (shown in PHT); or force Day/Night.
-- **Transport layer**: airports ✈️, seaports ⚓, rail 🚆 (LRT-1/2, MRT-3, PNR lines), bus terminals 🚌. Popups link to official schedules and advisories (PAGASA, Coast Guard, CAAP). Civi never copies schedules or fares.
+- **Transport layer**: airports ✈️, seaports ⚓, rail 🚆 (LRT-1/2, MRT-3, PNR lines), bus terminals 🚌. Popups link to official schedules and advisories (PAGASA, Coast Guard, CAAP). Habi never copies schedules or fares.
 - **Events**: public events from Luma (API feed); other sources link-only.
 
 ### 4.2 Filters
