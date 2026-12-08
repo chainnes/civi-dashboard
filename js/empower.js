@@ -1,5 +1,5 @@
-/* Civi Empower hub (Kapangyarihan ng Bayan): Petitions, Sumbungan ng Bayan, Project Watch, FOI Helper, Know Your Rights, Action Map layer, Impact board.
-   Loaded AFTER hub.js (uses its helpers). Civi NEVER sends letters, FOI requests or emails: users send them from their own apps.
+/* Habi Empower hub (Kapangyarihan ng Bayan): Petitions, Sumbungan ng Bayan, Project Watch, FOI Helper, Know Your Rights, Action Map layer, Impact board.
+   Loaded AFTER hub.js (uses its helpers). Habi NEVER sends letters, FOI requests or emails: users send them from their own apps.
    Demo mode keeps everything in this browser's localStorage (labeled). */
 const SUMBONG_CATS = ["Flood control", "Roads & bridges", "Land & IP rights", "Utilities (water/power)", "Environment", "Public services", "Other public project"];
 const SCOL = { "Flood control": "#38e1ff", "Roads & bridges": "#ffc24b", "Land & IP rights": "#9dff6a", "Utilities (water/power)": "#b48cff", "Environment": "#36f1b8", "Public services": "#ff8fb1", "Other public project": "#9aa8bb" };
@@ -8,7 +8,7 @@ const qs = () => new URLSearchParams(location.hash.split("?")[1] || "");
 const httpsList = s => String(s || "").split(/[\s,]+/).map(x => x.trim()).filter(x => /^https:\/\/\S+$/.test(x)).slice(0, 8);
 const LINK_NOTE = "Official links checked Oct 29, 2026. Some agency sites block automated checks, so open them in your browser.";
 const ESCALATE = [
-  ["Office of the Ombudsman", "https://www.ombudsman.gov.ph/", "Graft, corruption, abuse by public officials or employees (complaints vs. officials go here, not on Civi)."],
+  ["Office of the Ombudsman", "https://www.ombudsman.gov.ph/", "Graft, corruption, abuse by public officials or employees (complaints vs. officials go here, not on Habi)."],
   ["Commission on Audit (COA)", "https://www.coa.gov.ph/", "Misuse of public funds; audit reports of agencies and LGUs."],
   ["8888 Citizens' Complaint Center", "https://8888.gov.ph/", "Red tape, slow or poor government service; hotline 8888."],
   ["Commission on Human Rights (CHR)", "https://chr.gov.ph/", "Human rights violations, including during assemblies, demolitions, or by state forces."],
@@ -40,7 +40,7 @@ const demoBadge = () => state.demo ? `<span class="chip warn">DEMO · saved on t
 /* ---------- data access (server or demo) ---------- */
 const SAMPLE_PETITION = { id: "sample-1", sample: true, title: "SAMPLE: Publish flood control project data in an open, downloadable format", target: "Department of Public Works and Highways (DPWH)", cat: "Government",
   ask: "We ask DPWH to publish, as a downloadable spreadsheet, every flood control project with its location, approved budget, contractor, start and completion dates and status, updated monthly.",
-  sources: ["https://www.dpwh.gov.ph/dpwh/gis/project_monitoring", "https://lawphil.net/executive/execord/eo2016/eo_2_2016.html"], goal: 100, handle: "civi_sample", created_at: "2026-10-29T01:00:00Z", signatures: 0, updates: [] };
+  sources: ["https://www.dpwh.gov.ph/dpwh/gis/project_monitoring", "https://lawphil.net/executive/execord/eo2016/eo_2_2016.html"], goal: 100, handle: "habi_sample", created_at: "2026-10-29T01:00:00Z", signatures: 0, updates: [] };
 async function empGet(kind) {
   const r = await api("empower?kind=" + kind);
   if (!r.demo && !r.error) return r;
@@ -138,11 +138,11 @@ function viewPetition(p, mine = []) {
   const rp = $("#repP"); if (rp) rp.onclick = async () => { const reason = prompt(t("report_reason")); if (reason == null) return; const r = await empPost({ action: "petition_report", id: p.id, reason }); if (r && !r.error) toast(t("reported")); };
   const uf = $("#upf"); if (uf) uf.onsubmit = async e => { e.preventDefault(); const r = await empPost({ action: "petition_update", id: p.id, body: e.target.body.value }); if (r && !r.error) route(); };
   $("#letter").onclick = () => letterModal(p, reached);
-  $("#foiFrom").onclick = () => { sessionStorage.setItem("civi.foi.prefill", JSON.stringify({ agency: p.target, data_requested: "Records related to: " + p.ask })); location.hash = "#/foi"; };
+  $("#foiFrom").onclick = () => { sessionStorage.setItem("habi.foi.prefill", JSON.stringify({ agency: p.target, data_requested: "Records related to: " + p.ask })); location.hash = "#/foi"; };
 }
 function letterModal(p, reached) {
   const today = new Date().toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" });
-  const body = `${today}\n\n${p.target}\n\nSubject: Petition: ${p.title}\n\nDear Sir/Madam,\n\nWe, ${p.signatures.toLocaleString()} citizens who signed this petition on Civi (a community platform), respectfully request the following:\n\n${p.ask}\n\nReferences:\n${(p.sources || []).map(u => "- " + u).join("\n")}\n\nPetition page: ${location.origin}/#/petitions?id=${p.id}\n(Signer names are kept private on Civi. The signature count is shown on the page.)\n\nWe would appreciate a written response.\n\nRespectfully,\n[Your full name]\n[Contact details]`;
+  const body = `${today}\n\n${p.target}\n\nSubject: Petition: ${p.title}\n\nDear Sir/Madam,\n\nWe, ${p.signatures.toLocaleString()} citizens who signed this petition on Habi (a community platform), respectfully request the following:\n\n${p.ask}\n\nReferences:\n${(p.sources || []).map(u => "- " + u).join("\n")}\n\nPetition page: ${location.origin}/#/petitions?id=${p.id}\n(Signer names are kept private on Habi. The signature count is shown on the page.)\n\nWe would appreciate a written response.\n\nRespectfully,\n[Your full name]\n[Contact details]`;
   openModal(`<h2>📨 ${t("letter")}</h2>${reached ? "" : `<div class="disc">${t("letter_locked")}</div>`}<div class="disc">${t("emp_never_send")} ${t("find_email")}</div>
    <textarea id="ltxt" style="min-height:300px;font-family:inherit">${esc(body)}</textarea>
    <div class="row"><button class="btn" id="lcopy">📋 ${t("copy")}</button><a class="btn ghost" id="lmail" href="mailto:?subject=${encodeURIComponent("Petition: " + p.title)}&body=${encodeURIComponent(body)}">✉️ ${t("open_email")}</a><button class="btn ghost" data-close>${t("close")}</button></div>`);
@@ -241,7 +241,7 @@ async function viewProjects() {
 /* ---------- FOI Helper ---------- */
 const FOI_STAT = ["Draft", "Filed", "Acknowledged", "Extended", "Granted", "Partially granted", "Denied", "Appealed"];
 async function viewFoi() {
-  const pre = JSON.parse(sessionStorage.getItem("civi.foi.prefill") || "null"); sessionStorage.removeItem("civi.foi.prefill");
+  const pre = JSON.parse(sessionStorage.getItem("habi.foi.prefill") || "null"); sessionStorage.removeItem("habi.foi.prefill");
   let mine = []; if (state.user) { const r = state.demo ? { items: demoStore.get("emp_foi") } : await api("empower?kind=foi"); mine = r.items || []; }
   page(`<a href="#/empower">← ${t("emp_title")}</a><h1>📂 ${t("foi")}</h1><p class="sub">${t("foi_sub")}</p>${demoBadge()}
    <div class="disc">${t("foi_how")} <a href="https://www.foi.gov.ph/" target="_blank" rel="noopener">foi.gov.ph ↗</a> · ${t("emp_never_send")}</div>
@@ -289,10 +289,10 @@ let actionLayer;
 async function addActionToggle() {
   if (!map || $("#actBtn")) return;
   const btn = document.createElement("button"); btn.id = "actBtn"; btn.className = "btn sm action-toggle glass"; btn.textContent = "✊ " + t("action_map"); ($(".map-tools") || $("#view")).appendChild(btn);
-  btn.onclick = () => toggleAction(!actionLayer); if (qs().get("layer") === "action" || sessionStorage.getItem("civi.action") === "1") toggleAction(true);
+  btn.onclick = () => toggleAction(!actionLayer); if (qs().get("layer") === "action" || sessionStorage.getItem("habi.action") === "1") toggleAction(true);
 }
 async function toggleAction(on) {
-  sessionStorage.setItem("civi.action", on ? "1" : "0"); $("#actBtn")?.classList.toggle("on", on);
+  sessionStorage.setItem("habi.action", on ? "1" : "0"); $("#actBtn")?.classList.toggle("on", on);
   if (actionLayer) { map.removeLayer(actionLayer); actionLayer = null; $("#actPanel")?.remove(); } if (!on) return;
   const [dir, gaz, hub, ev, R] = await Promise.all([data("directory"), data("gazetteer"), data("directory_hub"), empGet("events"), empGet("reports")]);
   const loc = s => { s = String(s || "").toLowerCase(); for (const k in gaz) if (s.includes(k)) return gaz[k].ll; return s.includes("ncr") || s.includes("manila") ? [14.5995, 120.9842] : null; };
@@ -329,7 +329,7 @@ const _route = route; route = function () { killEmap(); closeModal(); actionLaye
 async function viewScholarships() {
   const d = await data("scholarships"); let scope = qs().get("tab") === "abroad" ? "Abroad" : "Local", lv = "", ct = "", q = "";
   page(`<a href="#/directory">← Directory</a><h1>🎓 ${t("scholarships")}</h1><p class="sub">Scholarships for Filipinos, in the Philippines and abroad. Official pages only, each link checked ${new Date(d.checked_at).toLocaleDateString("en-PH")}.</p>
-   <div class="disc">⚠️ ${esc(d.note)} Deadline windows are typical, not guaranteed. Civi is not affiliated with any provider. Never pay anyone to "process" a scholarship.</div>
+   <div class="disc">⚠️ ${esc(d.note)} Deadline windows are typical, not guaranteed. Habi is not affiliated with any provider. Never pay anyone to "process" a scholarship.</div>
    <div class="sch-tabs filters" id="stabs"></div><div class="row"><select id="slv"><option value="">All levels</option>${["UG", "Masters", "PhD", "Short"].map(x => `<option>${x}</option>`).join("")}</select>
    <select id="sct"></select><input type="search" id="sq" placeholder="Field or keyword (e.g. engineering)" style="flex:1;min-width:160px"></div><div class="grid" id="sgrid" style="margin-top:10px"></div>`);
   const draw = () => {

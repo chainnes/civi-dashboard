@@ -6,7 +6,7 @@ import { MODEL, aiInput, aiText, aiMiss, keywordsFrom } from "../_ai.js";
 const aiFail = (miss, err) => {
   const code = (miss && miss.error) || "ai_run_failed";
   const detail = err && (err.message || String(err));
-  console.error("civi-assist", code, miss && miss.finish_reason || "", detail ? String(detail).slice(0, 240) : "");
+  console.error("habi-assist", code, miss && miss.finish_reason || "", detail ? String(detail).slice(0, 240) : "");
   const body = { error: code, message: "Chatbot unavailable", fallback: true };
   if (miss && miss.finish_reason) body.finish_reason = miss.finish_reason;
   return Response.json(body, { status: 503 });
@@ -31,7 +31,7 @@ export async function onRequestPost({ request, env }) {
     }
     const ctx = String(b.ctx || "").slice(0, 6000);
     const out = await env.AI.run(MODEL, aiInput([
-      { role: "system", content: "You are Civi's help assistant. Answer in the user's language, in 2-4 short sentences, ONLY from this FAQ about the Civi app. If the answer is not in it, say you don't know and suggest the Help page or privacy@chainnes.com. Never give legal, medical or financial advice.\n\nFAQ:\n" + ctx },
+      { role: "system", content: "You are Habi's help assistant. Answer in the user's language, in 2-4 short sentences, ONLY from this FAQ about the Habi app. If the answer is not in it, say you don't know and suggest the Help page or privacy@chainnes.com. Never give legal, medical or financial advice.\n\nFAQ:\n" + ctx },
       { role: "user", content: q }
     ], 512));
     const miss = aiMiss(out);

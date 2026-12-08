@@ -11,7 +11,7 @@ export async function readMeta(u) {
   if (oembed) { const r = await fetch(oembed, { signal: AbortSignal.timeout(8000) }); if (r.ok) { const d = await r.json(); title = d.title; author = d.author_name; thumb = d.thumbnail_url; } }
   if (!title && /tiktok/.test(host)) { const h = (u.pathname.match(/@([\w.]+)/) || [])[1]; title = h ? `TikTok video by @${h}` : "TikTok video"; author ||= h; summary = "Caption not provided by TikTok oEmbed for this video."; }
   else {
-    const r = await fetch(u, { redirect: "follow", signal: AbortSignal.timeout(8000), headers: { "user-agent": "CiviLinkPreview/1.0 (+civi beta)", accept: "text/html" } });
+    const r = await fetch(u, { redirect: "follow", signal: AbortSignal.timeout(8000), headers: { "user-agent": "HabiLinkPreview/1.0 (+https://habi-ph.pages.dev)", accept: "text/html" } });
     if (!(r.headers.get("content-type") || "").includes("html")) throw Object.assign(new Error("not_html"), { status: 400 });
     const reader = r.body.getReader(); let html = "", n = 0; while (n < 262144) { const { done, value } = await reader.read(); if (done) break; n += value.length; html += new TextDecoder().decode(value); } reader.cancel();
     title = meta(html, "og:title") || (html.match(/<title[^>]*>([^<]{1,300})/i) || [])[1]; summary = meta(html, "og:description") || meta(html, "description"); thumb = meta(html, "og:image");

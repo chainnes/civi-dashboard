@@ -1,4 +1,4 @@
-"""Tiny Markdown -> .docx converter for Civi docs (headings, paragraphs, bullets, numbered lists, tables, bold/italic, quotes)."""
+"""Tiny Markdown -> .docx converter for Habi docs (headings, paragraphs, bullets, numbered lists, tables, bold/italic, quotes)."""
 import re, sys
 from docx import Document
 from docx.shared import Pt, RGBColor

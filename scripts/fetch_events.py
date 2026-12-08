@@ -1,4 +1,4 @@
-"""Public community events for the Civi map. Real data only, each item tagged with place + source.
+"""Public community events for the Habi map. Real data only, each item tagged with place + source.
 API/feed sources (allowed):
   - Luma public discover endpoint (the same public JSON luma.com/discover uses; robots.txt does not disallow it). Queried by
     city coordinates across PH; only events whose venue country is the Philippines are kept; online events skipped for the map.
@@ -12,7 +12,7 @@ Link-only (no API/feed we may use): Facebook Events (Graph event search removed 
 import json, os, re, sys, time, urllib.request, pathlib, datetime as dt
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import geotag
 D = pathlib.Path(__file__).resolve().parent.parent / "data"
-UA = {"User-Agent": "Civi-beta/1.0 (+https://civi.chainnes.com; privacy@chainnes.com)"}
+UA = {"User-Agent": "Habi-beta/1.0 (+https://habi-ph.pages.dev; privacy@chainnes.com)"}
 get = lambda u, h={}: json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={**UA, **h}), timeout=40).read())
 CITIES = {"Manila": (14.5995, 120.9842), "Quezon City": (14.676, 121.0437), "Makati": (14.5547, 121.0244), "Taguig BGC": (14.5509, 121.0503), "Pasig": (14.5764, 121.0851),
   "Baguio": (16.4023, 120.596), "Angeles/Clark": (15.145, 120.5887), "Batangas": (13.7565, 121.0583), "Laguna": (14.2117, 121.1653), "Cavite": (14.4791, 120.897),

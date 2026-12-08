@@ -1,8 +1,8 @@
-/* Civi UX layer: favorites (My Saved), Directory + Academy carousels, smart "What help do you need?", How-To guides,
+/* Habi UX layer: favorites (My Saved), Directory + Academy carousels, smart "What help do you need?", How-To guides,
    onboarding tour, Help/FAQ + help chatbot, accessibility toggles. Loaded after hub.js; overrides ROUTES entries. */
 
 /* ---------- favorites ---------- */
-const FAV = { key: "civi.favs", all: () => JSON.parse(localStorage.getItem("civi.favs") || "[]"), save: v => localStorage.setItem("civi.favs", JSON.stringify(v)) };
+const FAV = { key: "habi.favs", all: () => JSON.parse(localStorage.getItem("habi.favs") || "[]"), save: v => localStorage.setItem("habi.favs", JSON.stringify(v)) };
 const favId = (type, id) => type + "|" + id;
 const isFav = (type, id) => FAV.all().some(f => favId(f.type, f.item_id) === favId(type, id));
 function favBtn(type, id, title, url) { const on = isFav(type, id);
@@ -50,8 +50,8 @@ const expand = q => { const ws = norm(q).split(/[^a-z0-9-]+/).filter(w => w && !
 const shortD = (x, n = 90) => { x = String(x || ""); return x.length > n ? x.slice(0, Math.max(40, x.lastIndexOf(" ", n - 2))) + "…" : x; };
 const dirName = i => (state.lang === "tl" && i.name_tl) ? i.name_tl : i.name;
 const dirDesc = i => (state.lang === "tl" && (i.desc_tl || i.note_tl)) ? (i.desc_tl || i.note_tl) : (i.desc || i.note || "");
-Object.assign(CIVI_I18N.en, { view_service: "View service", ai_suggested: "AI suggested", dir_cats: "Categories", dir_all: "All services", community_run: "Community-run", data_updates: "Data subject to update", ask_ai: "Ask AI", "Learning & civic resources": "Learning & civic resources", "Civic know-how": "Civic know-how", "Free courses": "Free courses" });
-Object.assign(CIVI_I18N.tl, { view_service: "Tingnan ang serbisyo", ai_suggested: "Mungkahi ng AI", dir_cats: "Mga kategorya", dir_all: "Lahat ng serbisyo", community_run: "Community-run", data_updates: "Puwedeng magbago ang datos", ask_ai: "Magtanong sa AI", "Learning & civic resources": "Pag-aaral at sibika", "Civic know-how": "Kaalaman sa sibika", "Free courses": "Libreng kurso" });
+Object.assign(HABI_I18N.en, { view_service: "View service", ai_suggested: "AI suggested", dir_cats: "Categories", dir_all: "All services", community_run: "Community-run", data_updates: "Data subject to update", ask_ai: "Ask AI", "Learning & civic resources": "Learning & civic resources", "Civic know-how": "Civic know-how", "Free courses": "Free courses" });
+Object.assign(HABI_I18N.tl, { view_service: "Tingnan ang serbisyo", ai_suggested: "Mungkahi ng AI", dir_cats: "Mga kategorya", dir_all: "Lahat ng serbisyo", community_run: "Community-run", data_updates: "Puwedeng magbago ang datos", ask_ai: "Magtanong sa AI", "Learning & civic resources": "Pag-aaral at sibika", "Civic know-how": "Kaalaman sa sibika", "Free courses": "Libreng kurso" });
 const DIR_GROUPS = [["Emergencies", ["Emergency & hotlines", "Life & safety", "Consumer complaints"]], ["Government", ["Executive departments", "Agencies & GOCCs", "Constitutional bodies & courts", "Legislature", "Public officials", "Government services", "Legal aid & rights", "Data, laws & documents", "Civic tech & community-built"]], ["Health", ["Health", "Health & wellness apps/sites", "Mental health"]], ["Work & money", ["OFW services", "Jobs & livelihood", "Earn: Iwas scam", "Earn: Small gigs", "Earn: Freelance", "Earn: Surveys & micro-tasks", "Earn: Sell online", "Earn: Content creation", "Earn: Rider & delivery", "Earn: Teach & tutor", "Money & finance", "Find any business", "Companies (PSE-listed)"]], ["Learning", ["Learning & scholarships", "Learning centers & tutorials", "Free language & online courses", "Learn farming: Free", "Learn farming: Paid / audit-free", "Scholarships"]], ["Learning & civic resources", ["Civic know-how", "Free courses"]], ["Getting around", ["Transport: Land", "Transport: Air", "Transport: Water", "Telecom & utilities", "Post & couriers", "Must-have apps in PH"]], ["Community", ["Volunteer & NGOs", "Embassies", "Sports & fitness", "Events & activities", "Events & things to do", "Promos, sales & discounts", "Meetups & conferences", "Places & travel"]], ["Environment", ["Recycle & drop-off programs"]], ["Transparency", ["FY 2026 budget"]]];
 const dirHost = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
 const groupOf = cat => { for (const [name, subs] of DIR_GROUPS) if (subs.includes(cat)) return name; return "More"; };
@@ -63,7 +63,7 @@ async function viewDirectory2() {
   const govHost = u => { try { return new URL(u).hostname.endsWith(".gov.ph"); } catch { return false; } };
   const learn = [
     ...CIVIC.map(([name, url, desc, name_tl, desc_tl]) => ({ name, name_tl, url, desc, desc_tl, cat: "Civic know-how", official: govHost(url), _type: "directory" })),
-    ...(acad.online || []).map(c => ({ name: c.name, url: c.url, desc: `${c.by || ""}${c.tags ? " · " + c.tags : ""}. External course. Civi does not host it.`, desc_tl: `${c.by || ""}${c.tags ? " · " + c.tags : ""}. Kursong panlabas. Hindi ito hino-host ng Civi.`, cat: "Free courses", official: govHost(c.url), _type: "directory" })),
+    ...(acad.online || []).map(c => ({ name: c.name, url: c.url, desc: `${c.by || ""}${c.tags ? " · " + c.tags : ""}. External course. Habi does not host it.`, desc_tl: `${c.by || ""}${c.tags ? " · " + c.tags : ""}. Kursong panlabas. Hindi ito hino-host ng Habi.`, cat: "Free courses", official: govHost(c.url), _type: "directory" })),
     ...(acad.offline || []).map(c => ({ name: c.name, url: c.url, desc: `${c.by || ""}${c.tags ? " · " + c.tags : ""}. Link to the provider.`, desc_tl: `${c.by || ""}${c.tags ? " · " + c.tags : ""}. Link sa provider.`, cat: /PAGASA|PHIVOLCS/i.test(c.name) ? "Civic know-how" : "Free courses", official: govHost(c.url), _type: "directory" }))
   ];
   const all = [...mark(hub.items, true), ...mark(gov.items, true), ...mark(ct.items || [], true), ...mark(dm.items || [], false), ...mark(learn, false), ...mark(off.items.map(i => ({ ...i, cat: "Public officials", _type: "official" })), true), ...mark(co.items.map(i => ({ ...i, cat: "Companies (PSE-listed)", desc: `${i.industry} · ${co.source}`, _type: "company" })), false), { name: "BetterGov FY 2026 Budget Dashboard", url: "https://2026-budget.bettergov.ph/", cat: "FY 2026 budget", desc: "Community-run dashboard of the FY 2026 national budget. Not a government website.", community: true, official: false, group: "Transparency", _type: "directory" }];
@@ -197,15 +197,15 @@ const courseStat = c => { const s = flatSecs(c), d = s.filter(sectionComplete).l
 const estMin = c => flatSecs(c).length * 4;
 const timeLabel = m => { if (m < 60) return `${t("est_time")} ${m} ${t("min_unit")}`; const h = Math.floor(m / 60), r = m % 60; return `${t("est_time")} ${h} ${t("hr_unit")}${r ? " " + r + " " + t("min_unit") : ""}`; };
 const courseHref = (c, sec) => "#/course/" + encodeURIComponent(c.id) + (sec ? "/" + encodeURIComponent(sec.id) : "");
-const badgeKey = id => "civi.badge.course." + id;
+const badgeKey = id => "habi.badge.course." + id;
 function sectionComplete(sec) {
   if (!sec) return false;
-  const v = localStorage.getItem("civi.sec." + sec.id);
+  const v = localStorage.getItem("habi.sec." + sec.id);
   if (v === "1") return true;
   if (v === "0") return false;
   try {
-    const old = JSON.parse(localStorage.getItem("civi.howto." + sec.id) || "[]");
-    if (Array.isArray(old) && (sec.steps || []).length && old.length >= sec.steps.length) { localStorage.setItem("civi.sec." + sec.id, "1"); return true; }
+    const old = JSON.parse(localStorage.getItem("habi.howto." + sec.id) || "[]");
+    if (Array.isArray(old) && (sec.steps || []).length && old.length >= sec.steps.length) { localStorage.setItem("habi.sec." + sec.id, "1"); return true; }
   } catch {}
   return false;
 }
@@ -261,8 +261,8 @@ async function viewAcademy2() {
     if (r.keywords?.length) $("#acNote").textContent = "AI: " + r.keywords.join(", ");
   };
 }
-Object.assign(CIVI_I18N.en, { guide_level: "Guide", lessons: "Sections", course_done: "Section complete", prev_lesson: "Previous", next_lesson: "Next",
-  quiz_title: "Quick quiz", quiz_check: "Check answers", quiz_pass: "Passed. Mark the section complete so it counts toward the badge.", quiz_retry: "{ok}/{n} correct — try again.", quiz_passed: "Already passed", quiz_progress: "Course progress", modules: "modules", badge_civics: "Civi Civics Badge", badge_gov: "I know how our government works", quiz_sources: "Sources are listed above. Checked 2026-10-29. No current official is named.",
+Object.assign(HABI_I18N.en, { guide_level: "Guide", lessons: "Sections", course_done: "Section complete", prev_lesson: "Previous", next_lesson: "Next",
+  quiz_title: "Quick quiz", quiz_check: "Check answers", quiz_pass: "Passed. Mark the section complete so it counts toward the badge.", quiz_retry: "{ok}/{n} correct — try again.", quiz_passed: "Already passed", quiz_progress: "Course progress", modules: "modules", badge_civics: "Habi Civics Badge", badge_gov: "I know how our government works", quiz_sources: "Sources are listed above. Checked 2026-10-29. No current official is named.",
   sim_title: "If You Were President", sim_ph: "Why this budget?", sim_share_as: "If I were President: ",
   acad_sub: "In-house courses for everyday life in the Philippines. One course per topic. Official sources only.",
   acad_q: "Search courses: passport, typhoon, PhilHealth",
@@ -274,10 +274,10 @@ Object.assign(CIVI_I18N.en, { guide_level: "Guide", lessons: "Sections", course_
   disc_fin: "General information, not financial, tax, or benefits advice. Check the agency for current rules.",
   badge_course: "Course complete", sources: "Sources", progress_local: "Your section progress is saved only on this device.",
   "Paano Kumita Online": "How to earn online", "Paano tumatakbo ang gobyerno natin": "How our government works", "Mga industriya sa Pilipinas": "Industries in the Philippines", "Buhay at kabuhayan": "Life and livelihood", "Pagsasaka at kalikasan": "Farming and nature", "Paano magsimula ng negosyo": "How to start a business", "Earn: Iwas scam": "Earn: Avoid scams", "Zoos, parks & pasyalan": "Zoos, parks and places to visit" });
-Object.assign(CIVI_I18N.tl, { guide_level: "Gabay", lessons: "Mga seksyon", course_done: "Tapos na ang seksyon", prev_lesson: "Nakaraan", next_lesson: "Susunod",
-  quiz_title: "Mabilisang quiz", quiz_check: "Suriin ang sagot", quiz_pass: "Pasado. Markahang tapos ang seksyon para mabilang ito sa badge.", quiz_retry: "{ok}/{n} tama — subukan ulit.", quiz_passed: "Pasado na", quiz_progress: "Progreso ng kurso", modules: "mga module", badge_civics: "Civi Civics Badge", badge_gov: "Alam ko kung paano tumatakbo ang gobyerno natin", quiz_sources: "Nasa itaas ang mga source. Sinuri noong 2026-10-29. Walang pinangalanang kasalukuyang opisyal.",
+Object.assign(HABI_I18N.tl, { guide_level: "Gabay", lessons: "Mga seksyon", course_done: "Tapos na ang seksyon", prev_lesson: "Nakaraan", next_lesson: "Susunod",
+  quiz_title: "Mabilisang quiz", quiz_check: "Suriin ang sagot", quiz_pass: "Pasado. Markahang tapos ang seksyon para mabilang ito sa badge.", quiz_retry: "{ok}/{n} tama — subukan ulit.", quiz_passed: "Pasado na", quiz_progress: "Progreso ng kurso", modules: "mga module", badge_civics: "Habi Civics Badge", badge_gov: "Alam ko kung paano tumatakbo ang gobyerno natin", quiz_sources: "Nasa itaas ang mga source. Sinuri noong 2026-10-29. Walang pinangalanang kasalukuyang opisyal.",
   sim_title: "Kung Ikaw ang Presidente", sim_ph: "Bakit ganito ang budget mo?", sim_share_as: "Kung ako ang Presidente: ",
-  acad_sub: "Mga kursong ginawa sa Civi para sa araw-araw na buhay sa Pilipinas. Isang kurso bawat paksa. Opisyal na source lang.",
+  acad_sub: "Mga kursong ginawa sa Habi para sa araw-araw na buhay sa Pilipinas. Isang kurso bawat paksa. Opisyal na source lang.",
   acad_q: "Maghanap ng kurso: pasaporte, bagyo, PhilHealth",
   sections: "seksyon", est_time: "tantiya", min_unit: "min", hr_unit: "oras", mark_complete: "Markahang tapos", completed: "Tapos na",
   course_progress: "Progreso ng kurso", module_progress: "Progreso ng module", open_outline: "Mga seksyon", courses_n: "mga kurso",
@@ -348,7 +348,7 @@ async function viewHowto() {
        ${sec.src ? `<p class="sub">${t("source")}: <a href="${esc(sec.src)}"${extAttrs(sec.src)}>${esc(hostOf(sec.src) || sec.src)} ↗</a></p>` : ""}
        <button type="button" class="btn" id="markSec" aria-pressed="${done ? "true" : "false"}">${done ? esc(t("completed")) + " ✓" : esc(t("mark_complete"))}</button>
        <div id="courseBadge" class="course-badge" role="status" ${when ? "" : "hidden"}>${when ? "🏅 " + esc(t("badge_course")) + " · " + esc(when) : ""}</div>
-       ${window.civiQuizHTML ? window.civiQuizHTML(sec, pack.how) : ""}
+       ${window.habiQuizHTML ? window.habiQuizHTML(sec, pack.how) : ""}
        <div class="course-nav"><a class="btn ghost ${prev ? "" : "is-off"}" ${prev ? `href="${courseHref(course, prev)}"` : 'aria-disabled="true" tabindex="-1"'}>‹ ${t("prev_lesson")}</a><a class="btn ${next ? "" : "is-off"}" ${next ? `href="${courseHref(course, next)}"` : 'aria-disabled="true" tabindex="-1"'}>${t("next_lesson")} ›</a></div>
        <p class="sub" style="font-size:11px">${t("progress_local")}</p>
      </div>
@@ -364,9 +364,9 @@ async function viewHowto() {
     const whenNow = syncCourseBadge(course), badge = $("#courseBadge");
     if (badge) { badge.hidden = !whenNow; badge.textContent = whenNow ? "🏅 " + t("badge_course") + " · " + whenNow : ""; }
   };
-  $("#markSec").onclick = () => { localStorage.setItem("civi.sec." + sec.id, sectionComplete(sec) ? "0" : "1"); paint(); window.civiQuizCheck?.(sec, pack.how); };
+  $("#markSec").onclick = () => { localStorage.setItem("habi.sec." + sec.id, sectionComplete(sec) ? "0" : "1"); paint(); window.habiQuizCheck?.(sec, pack.how); };
   $("#tocBtn").onclick = () => { const open = $("#toc").classList.toggle("open"); $("#tocBtn").setAttribute("aria-expanded", open); };
-  window.civiQuizBind?.(sec, pack.how);
+  window.habiQuizBind?.(sec, pack.how);
 }
 
 /* ---------- Help, FAQ, chatbot ---------- */
@@ -380,9 +380,9 @@ function viewHelp() {
   <h2 id="faq">${t("faq")}</h2><div class="faq">${FAQ().map(([q, a]) => `<details class="glass"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>`);
   $("#tourGo").onclick = () => { location.hash = "#/map"; setTimeout(startTour, 700); }; $("#chatGo").onclick = openChat; a11yWire();
 }
-function a11yWire() { $$("[data-fs]").forEach(b => b.onclick = () => { document.documentElement.classList.remove("fs-l", "fs-xl"); b.dataset.fs && document.documentElement.classList.add(b.dataset.fs); localStorage.setItem("civi.fs", b.dataset.fs); });
-  $("#hcTog") && ($("#hcTog").onclick = () => { const on = document.documentElement.classList.toggle("hc"); localStorage.setItem("civi.hc", on ? 1 : 0); $("#hcTog").setAttribute("aria-pressed", on); }); }
-(() => { const fs = localStorage.getItem("civi.fs"); fs && document.documentElement.classList.add(fs); localStorage.getItem("civi.hc") === "1" && document.documentElement.classList.add("hc"); })();
+function a11yWire() { $$("[data-fs]").forEach(b => b.onclick = () => { document.documentElement.classList.remove("fs-l", "fs-xl"); b.dataset.fs && document.documentElement.classList.add(b.dataset.fs); localStorage.setItem("habi.fs", b.dataset.fs); });
+  $("#hcTog") && ($("#hcTog").onclick = () => { const on = document.documentElement.classList.toggle("hc"); localStorage.setItem("habi.hc", on ? 1 : 0); $("#hcTog").setAttribute("aria-pressed", on); }); }
+(() => { const fs = localStorage.getItem("habi.fs"); fs && document.documentElement.classList.add(fs); localStorage.getItem("habi.hc") === "1" && document.documentElement.classList.add("hc"); })();
 function botAnswer(q) { const words = expand(q), faq = FAQ(); let best = null, bs = 0;
   faq.forEach(([fq, fa]) => { const h = norm(fq + " " + fa); const s = words.reduce((n, w) => n + (w.length > 2 && h.includes(w) ? (norm(fq).includes(w) ? 2 : 1) : 0), 0); if (s > bs) { bs = s; best = fa; } });
   const routes = [[/map|mapa|filter|label/, "#/map"], [/save|favorite|saved|star/, "#/saved"], [/sss|pag-?ibig|passport|nbi|tin|bir|license|philhealth|guide|gabay/, "#/academy"], [/hotline|agency|ahensya|directory/, "#/directory"], [/petition|sumbong|report|empower/, "#/empower"], [/privacy|data/, "#/privacy"]];
@@ -404,8 +404,8 @@ document.body.insertAdjacentHTML("beforeend", `<button class="chat-fab" id="chat
 /* ---------- onboarding tour (no deps) ---------- */
 const TOUR = [["#dock", "tour1"], [".map-tools", "tour2"], ["#fpanel", "tour3"], ["#glance", "tour4"], ["#briefBtn", "tour5"], ["#lang", "tour6"], ["#chatFab", "tour7"]];
 function startTour(i = 0) {
-  if ($("#welcome")) { window._civiTourPending = i; return; }
-  $$(".tour-hl,.tour-box").forEach(e => e.remove()); if (i >= TOUR.length) return localStorage.setItem("civi.tour", "done");
+  if ($("#welcome")) { window._habiTourPending = i; return; }
+  $$(".tour-hl,.tour-box").forEach(e => e.remove()); if (i >= TOUR.length) return localStorage.setItem("habi.tour", "done");
   const [sel, key] = TOUR[i], el = $(sel); if (!el || !el.offsetParent && getComputedStyle(el).position !== "fixed") return startTour(i + 1);
   const r = el.getBoundingClientRect(); if (!r.width) return startTour(i + 1);
   document.body.insertAdjacentHTML("beforeend", `<div class="tour-hl" style="left:${r.left - 4}px;top:${r.top - 4}px;width:${r.width + 8}px;height:${Math.min(r.height, innerHeight - r.top) + 8}px"></div>
@@ -413,10 +413,10 @@ function startTour(i = 0) {
   const b = $(".tour-box"), bw = Math.min(340, innerWidth - 24), bh = b.offsetHeight;
   let left = r.right + 12, top = r.top; if (left + bw > innerWidth) left = Math.max(12, Math.min(innerWidth - bw - 12, r.left)), top = r.bottom + 12 + bh > innerHeight ? r.top - bh - 12 : r.bottom + 12;
   Object.assign(b.style, { left: left + "px", top: Math.max(12, Math.min(innerHeight - bh - 12, top)) + "px", width: bw + "px" });
-  $("#tNext").focus(); $("#tNext").onclick = () => startTour(i + 1); $("#tSkip").onclick = () => { $$(".tour-hl,.tour-box").forEach(e => e.remove()); localStorage.setItem("civi.tour", "done"); }; $("#tPrev") && ($("#tPrev").onclick = () => startTour(i - 1));
+  $("#tNext").focus(); $("#tNext").onclick = () => startTour(i + 1); $("#tSkip").onclick = () => { $$(".tour-hl,.tour-box").forEach(e => e.remove()); localStorage.setItem("habi.tour", "done"); }; $("#tPrev") && ($("#tPrev").onclick = () => startTour(i - 1));
 }
 addEventListener("keydown", e => { if (e.key === "Escape") { $(".tour-box") && $("#tSkip").click(); $("#chat")?.remove(); closeModal(); } });
 
 Object.assign(ROUTES, { directory: viewDirectory2, academy: viewAcademy2, howto: viewHowto, course: viewHowto, saved: viewSaved, help: viewHelp, faq: () => { viewHelp(); setTimeout(() => $("#faq")?.scrollIntoView(), 50); } });
 loadMe().then(syncFavsFromServer);
-setTimeout(() => { if (!localStorage.getItem("civi.tour") && (location.hash || "#/map").startsWith("#/map")) { localStorage.setItem("civi.hint", 1); $("#hint")?.remove(); startTour(); } }, 1600);
+setTimeout(() => { if (!localStorage.getItem("habi.tour") && (location.hash || "#/map").startsWith("#/map")) { localStorage.setItem("habi.hint", 1); $("#hint")?.remove(); startTour(); } }, 1600);

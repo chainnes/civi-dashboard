@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Fetch REAL public data for Civi into data/*.json so the site works offline.
+"""Fetch REAL public data for Habi into data/*.json so the site works offline.
 Sources: USGS earthquakes (PH bbox), GDACS RSS (PH-filtered), Rappler/GMA/Philstar RSS,
 Open-Meteo forecast + marine. Each source fails independently."""
 import json, re, time, urllib.request, xml.etree.ElementTree as ET, datetime as dt, pathlib
 D = pathlib.Path(__file__).resolve().parent.parent / "data"; D.mkdir(exist_ok=True)
-UA = {"User-Agent": "Mozilla/5.0 (CiviMVP fetcher)"}
+UA = {"User-Agent": "Mozilla/5.0 (HabiMVP fetcher)"}
 def get(u):
     return urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=30).read()
 def save(n, o): (D / n).write_text(json.dumps(o, ensure_ascii=False, indent=1))

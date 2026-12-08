@@ -1,5 +1,5 @@
 // /api/auth/* : signup, login, magic, google, session, me, logout, refresh. Keys stay server-side.
-import { json, configured, notConfigured, authApi, setSession, clearSession, withCookies, cookies, currentUser, sameOrigin, sb } from "../../_lib.js";
+import { json, configured, notConfigured, authApi, setSession, clearSession, withCookies, currentUser, sameOrigin, sb, accessToken, refreshToken } from "../../_lib.js";
 const HANDLE = /^[a-z0-9_]{3,20}$/;
 export async function onRequest({ request, env, params }) {
   const p = (params.path || []).join("/"); const url = new URL(request.url);
@@ -24,12 +24,12 @@ export async function onRequest({ request, env, params }) {
   if (p === "session") { // called by /auth-callback.html with tokens from the URL fragment; verify before trusting
     const r = await authApi(env, "user", null, body.access_token); if (!r.ok) return json({ error: "invalid_token" }, 401);
     return withCookies(json({ ok: true }), setSession(body)); }
-  if (p === "refresh") { const rt = cookies(request).civi_rt; if (!rt) return json({ error: "no_session" }, 401);
+  if (p === "refresh") { const rt = refreshToken(request); if (!rt) return json({ error: "no_session" }, 401);
     const r = await authApi(env, "token?grant_type=refresh_token", { refresh_token: rt });
     return r.ok ? withCookies(json({ ok: true }), setSession(r.d)) : withCookies(json({ error: "expired" }, 401), clearSession()); }
   if (p === "referral") { const u = await currentUser(request, env); if (!u) return json({ error: "login_required" }, 401);
     await sb(env, "rpc/set_my_referral", { method: "POST", token: u.token, body: { p_source: String(body.ref_source || "").slice(0, 40), p_campaign: String(body.ref_campaign || "").slice(0, 60) } }).catch(() => null);
     return json({ ok: true }); }
-  if (p === "logout") { const at = cookies(request).civi_at; if (at) await authApi(env, "logout", {}, at); return withCookies(json({ ok: true }), clearSession()); }
+  if (p === "logout") { const at = accessToken(request); if (at) await authApi(env, "logout", {}, at); return withCookies(json({ ok: true }), clearSession()); }
   return json({ error: "not_found" }, 404);
 }

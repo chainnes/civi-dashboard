@@ -3,7 +3,7 @@ Stores only facts about procurements (title, procuring entity, area, approved bu
 DPWH project monitoring is behind an anti-bot wall (Incapsula) -> not fetched, only linked. Polite: 1.5 s between requests."""
 import re, html, json, time, datetime, urllib.request, os
 B = "https://notices.philgeps.gov.ph/GEPSNONPILOT/Tender/"
-UA = {"User-Agent": "Mozilla/5.0 (CiviBot/0.1; +mailto:privacy@chainnes.com)"}
+UA = {"User-Agent": "Mozilla/5.0 (HabiBot/0.1; +mailto:privacy@chainnes.com)"}
 def get(u): return urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=25).read().decode("utf-8", "ignore")
 def clean(s): return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", s))).strip()
 here = os.path.dirname(__file__); gaz = json.load(open(os.path.join(here, "../data/gazetteer.json")))

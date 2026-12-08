@@ -4,7 +4,7 @@ import json, urllib.request, urllib.parse, pathlib, time
 D = pathlib.Path(__file__).resolve().parent.parent / "data"
 OV = "https://overpass-api.de/api/interpreter"
 import hashlib
-CDIR = pathlib.Path("/tmp/civi_overpass"); CDIR.mkdir(exist_ok=True)
+CDIR = pathlib.Path("/tmp/habi_overpass"); CDIR.mkdir(exist_ok=True)
 def q(s):
   f = CDIR / (hashlib.md5(s.encode()).hexdigest() + ".json")
   if f.exists(): return json.loads(f.read_text())
@@ -15,7 +15,7 @@ def q0(s):
     except Exception as e: print("retry", e); time.sleep(8)
   raise SystemExit("overpass failed")
 def _q(s, OV):
-    req = urllib.request.Request(OV, data=urllib.parse.urlencode({"data": s}).encode(), headers={"User-Agent": "Civi-beta/1.0 (privacy@chainnes.com)"})
+    req = urllib.request.Request(OV, data=urllib.parse.urlencode({"data": s}).encode(), headers={"User-Agent": "Habi-beta/1.0 (privacy@chainnes.com)"})
     return json.loads(urllib.request.urlopen(req, timeout=200).read())["elements"]
 AIRPORTS = {"MNL": "NAIA (Ninoy Aquino Intl), Manila", "CRK": "Clark Intl", "CEB": "Mactan-Cebu Intl", "DVO": "Francisco Bangoy Intl (Davao)", "ILO": "Iloilo Intl",
     "BCD": "Bacolod-Silay", "PPS": "Puerto Princesa Intl", "TAG": "Bohol-Panglao Intl", "KLO": "Kalibo Intl", "MPH": "Godofredo P. Ramos (Caticlan)",

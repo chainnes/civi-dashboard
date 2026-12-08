@@ -5,7 +5,7 @@ import { MODEL, aiInput, aiText, aiMiss } from "../_ai.js";
 const aiFail = (miss, err) => {
   const code = (miss && miss.error) || "ai_run_failed";
   const detail = err && (err.message || String(err));
-  console.error("civi-summarize", code, miss && miss.finish_reason || "", detail ? String(detail).slice(0, 240) : "");
+  console.error("habi-summarize", code, miss && miss.finish_reason || "", detail ? String(detail).slice(0, 240) : "");
   const body = { error: code, message: "Chatbot unavailable", summary: null, fallback: true };
   if (miss && miss.finish_reason) body.finish_reason = miss.finish_reason;
   return Response.json(body, { status: 503 });

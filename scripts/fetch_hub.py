@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Civi beta hub data: PH region boundaries, PSGC gazetteer, real KPIs, categorized + geotagged map items.
+"""Habi beta hub data: PH region boundaries, PSGC gazetteer, real KPIs, categorized + geotagged map items.
 Sources (all free/public): geoBoundaries (NAMRIA/PSA/OCHA, CC BY 3.0 IGO), PSGC API (psgc.gitlab.io, mirrors PSA PSGC),
 PSA OpenSTAT PXWeb API, World Bank API, Frankfurter (ECB reference rates), existing news/quake/gdacs/directory snapshots."""
 import json, re, math, urllib.request, datetime as dt, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from taxonomy import categorize, CATEGORIES
 R = pathlib.Path(__file__).resolve().parent.parent; D = R / "data"
-UA = {"User-Agent": "Mozilla/5.0 (Civi beta fetcher; contact via repo)", "content-type": "application/json"}
+UA = {"User-Agent": "Mozilla/5.0 (Habi beta fetcher; contact via repo)", "content-type": "application/json"}
 def get(u, body=None):
     return urllib.request.urlopen(urllib.request.Request(u, data=body and json.dumps(body).encode(), headers=UA), timeout=60).read()
 def save(n, o): (D / n).write_text(json.dumps(o, ensure_ascii=False, separators=(",", ":")))
@@ -131,6 +131,6 @@ kpis["items"]["hazards_30d"] = {"label": "M4+ quakes, last 30 days", "unit": "",
 cc = {}
 for i in items:
     if i["kind"] == "news": cc[i["cat"]] = cc.get(i["cat"], 0) + 1
-kpis["items"]["news_by_cat"] = {"label": "News volume by category (snapshot)", "counts": cc, "source": "Civi keyword categorizer (experimental)", "official": False}
+kpis["items"]["news_by_cat"] = {"label": "News volume by category (snapshot)", "counts": cc, "source": "Habi keyword categorizer (experimental)", "official": False}
 save("kpis.json", kpis); status["map items"] = f"ok ({len(items)}, {sum(1 for i in items if i['ll'])} geotagged)"
 print(json.dumps(status, indent=1)); (D / "hub_status.json").write_text(json.dumps({"fetched_at": now, "sources": status}, indent=1))

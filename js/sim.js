@@ -1,4 +1,4 @@
-/* Civi Sims beta: "Kung Ikaw ang Presidente". Real FY 2026 GAA totals (DBM BESF 2026 Table B.6.c); outcomes are ILLUSTRATIVE only. */
+/* Habi Sims beta: "Kung Ikaw ang Presidente". Real FY 2026 GAA totals (DBM BESF 2026 Table B.6.c); outcomes are ILLUSTRATIVE only. */
 const POLICIES = [
  { id: "free_lunch", n: "Free school lunch for public elementary pupils", cost: 60, fx: { edu: 3, health: 3, social: 2 } },
  { id: "rice", n: "Rice farmer support: irrigation + post-harvest facilities", cost: 40, fx: { food: 5, jobs: 1 } },
@@ -14,10 +14,10 @@ const POLICIES = [
  { id: "sin_tax", n: "Raise sin taxes (sugary drinks, vapes) for health", cost: -25, fx: { health: 2, fiscal: 2, trust: -1 } }];
 const AREAS = { edu: "🎓 Education", health: "🏥 Health", infra: "🛣️ Infrastructure & transport", social: "🤝 Social protection", food: "🌾 Food security", security: "🛡️ Peace & security", jobs: "💼 Jobs & economy", env: "🌿 Environment", disaster: "🌀 Disaster resilience", justice: "⚖️ Justice", trust: "🗳️ Public trust", fiscal: "💰 Fiscal health" };
 async function viewSim() {
-  const B = await data("budget_2026"); const st = JSON.parse(sessionStorage.getItem("civi.sim") || "null") || { pct: {}, pol: [] };
-  const save = () => sessionStorage.setItem("civi.sim", JSON.stringify(st));
+  const B = await data("budget_2026"); const st = JSON.parse(sessionStorage.getItem("habi.sim") || "null") || { pct: {}, pol: [] };
+  const save = () => sessionStorage.setItem("habi.sim", JSON.stringify(st));
   const fmt = b => "₱" + (b >= 1000 ? (b / 1000).toFixed(2) + "T" : b.toFixed(1) + "B");
-  page(`<div class="row spread"><div><span class="chip ok">Civi Sims · beta</span><h1 style="margin:6px 0">🏛️ ${esc(t("sim_title"))}</h1>
+  page(`<div class="row spread"><div><span class="chip ok">Habi Sims · beta</span><h1 style="margin:6px 0">🏛️ ${esc(t("sim_title"))}</h1>
    <p class="sub">If you were President: you have the real FY 2026 national budget of <b>${fmt(B.total)}</b>. Move money between departments, pick up to 3 policies, and see what might change.</p></div></div>
    <div class="disc">📊 Budget figures: <a href="${esc(B.url)}" target="_blank" rel="noopener">${esc(B.source)}</a> (₱ billions, fetched ${esc(B.fetched)}). ${esc(B.note)}<br>⚠️ <b>Outcomes are illustrative, not forecasts.</b> They use a simple made-up scoring model to show trade-offs, not real economics. Policy costs are rough round numbers for the game.</div>
    <div class="sim-grid"><section class="card glass"><h2 style="margin-top:0">1 · Budget</h2><div id="simDepts"></div>
@@ -27,7 +27,7 @@ async function viewSim() {
     <section class="card glass"><h2 style="margin-top:0">3 · Results <span class="chip warn">illustrative</span></h2><div id="simBal"></div><canvas id="simChart" height="260"></canvas><div id="simOut"></div>
      <h2>4 · Share your suggestion</h2><label>Your message to fellow Filipinos (optional)<textarea id="simMsg" maxlength="800" placeholder="${esc(t("sim_ph"))}"></textarea></label>
      <button class="btn" id="simShare">💬 Share to Lounge (Government)</button><div id="simAfter"></div>
-     <p style="font-size:11px;color:var(--mute)">Shared suggestions are <b>public posts on Civi</b>, visible to everyone. Civi does not send them to the President or any government office.</p></section></div>`);
+     <p style="font-size:11px;color:var(--mute)">Shared suggestions are <b>public posts on Habi</b>, visible to everyone. Habi does not send them to the President or any government office.</p></section></div>`);
   let chart;
   const totals = () => { const items = B.items.map(i => ({ ...i, nb: i.b * (1 + (st.pct[i.name] || 0) / 100) })); const pc = st.pol.reduce((a, id) => a + POLICIES.find(p => p.id === id).cost, 0);
     const spend = items.reduce((a, i) => a + i.nb, 0) + B.locked.reduce((a, l) => a + l.b, 0) + pc; return { items, pc, spend, gap: spend - B.total }; };
@@ -57,19 +57,19 @@ async function viewSim() {
     const title = (t("sim_share_as") + (ch.length ? ch.slice(0, 2).map(i => `${st.pct[i.name] > 0 ? "+" : ""}${st.pct[i.name]}% ${i.name.replace(/ \(.*/, "")}`).join(", ") : "keep the 2026 budget") + (st.pol.length ? ` + ${st.pol.length} policies` : "")).slice(0, 160);
     const body = [$("#simMsg").value.trim(), "", "Budget changes vs FY 2026 GAA (DBM): " + (ch.map(i => `${i.name} ${st.pct[i.name] > 0 ? "+" : ""}${st.pct[i.name]}%`).join("; ") || "none"),
       "Policies: " + (st.pol.map(id => POLICIES.find(p => p.id === id).n).join("; ") || "none"), `Total: ${fmt(T.spend)} (${T.gap > 0 ? "+" : "-"}${fmt(Math.abs(T.gap))} vs GAA)`,
-      "Made with Civi Sims (illustrative game, not a forecast). Public suggestion, not sent to any government office."].join("\n").slice(0, 1500);
+      "Made with Habi Sims (illustrative game, not a forecast). Public suggestion, not sent to any government office."].join("\n").slice(0, 1500);
     if (state.demo) demoStore.set("topics", [{ id: "u-" + Date.now(), title, cat: "Government", starter: body, by: state.user.handle, votes: 0, sources: [{ title: "DBM FY 2026 GAA (BESF Table B.6.c)", url: B.url }] }, ...demoStore.get("topics")]);
     else { const r = await api("lounge", { method: "POST", body: { action: "topic", title, cat: "Government", starter: body } }); if (r.error) return toast("Failed: " + r.error); }
     toast("Shared to the Lounge 🎉");
-    // Optional: user emails it themselves. Civi never sends email. Addresses from official pages (checked Oct 29, 2026):
+    // Optional: user emails it themselves. Habi never sends email. Addresses from official pages (checked Oct 29, 2026):
     // op-proper.gov.ph/contact-us lists mro@ (documents), pace@ (assistance/referral), hrmo@ (careers) - none is for policy suggestions;
     // 8888.gov.ph/contact-us lists 8888complaint@op.gov.ph (complaints). So we leave "To:" blank and link both official pages.
-    const mail = `mailto:?subject=${encodeURIComponent("Budget suggestion from a Filipino citizen: " + title.replace(t("sim_share_as"), ""))}&body=${encodeURIComponent("Dear Mr. President / Office of the President,\n\n" + body.replace(/\nMade with Civi Sims.*$/, "") + "\n\nRespectfully,\n[Your name]")}`;
+    const mail = `mailto:?subject=${encodeURIComponent("Budget suggestion from a Filipino citizen: " + title.replace(t("sim_share_as"), ""))}&body=${encodeURIComponent("Dear Mr. President / Office of the President,\n\n" + body.replace(/\nMade with Habi Sims.*$/, "") + "\n\nRespectfully,\n[Your name]")}`;
     $("#simAfter").innerHTML = `<div class="card glass" style="margin-top:10px"><p>✅ Posted in <a href="#/lounge">Lounge → Government</a>.</p>
       <h4>📨 Send to Malacañang (optional)</h4><p style="font-size:12px">Opens <b>your own</b> email app with your suggestion filled in. Pick the right official address from the Office of the President's pages:
        <a href="https://op-proper.gov.ph/contact-us/" target="_blank" rel="noopener">Office of the President – Contact Us</a> · <a href="https://8888.gov.ph/contact-us/" target="_blank" rel="noopener">8888 Citizens' Complaint Center</a> (for complaints about government service).</p>
       <a class="btn" href="${mail}">✉️ Open in my email app</a>
-      <div class="disc" style="margin-top:8px">Civi is not affiliated with the government and never sends emails for you. There's no guarantee of a reply. You send it at your own discretion, from your own account. Please be respectful and don't include other people's private information.</div></div>`;
+      <div class="disc" style="margin-top:8px">Habi is not affiliated with the government and never sends emails for you. There's no guarantee of a reply. You send it at your own discretion, from your own account. Please be respectful and don't include other people's private information.</div></div>`;
   };
   draw();
 }
