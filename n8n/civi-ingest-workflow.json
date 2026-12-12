@@ -118,7 +118,7 @@
     220
    ],
    "parameters": {
-    "jsCode": "return ($input.first().json.entries||[]).map(e=>{const v=e.event,c=(v.geo_address_info||{}).city||'';return {json:{type:'event',name:v.name,location:/manila|makati|taguig|pasig|quezon|mandaluyong|pasay/i.test(c)?'NCR':(c?'Luzon':'Online'),city:c,tags:['general'],roles:['student','professional','volunteer'],source:'Luma',url:'https://luma.com/'+v.url,starts_at:v.start_at,external_id:v.api_id}}});"
+    "jsCode": "const manilaDay=v=>{if(!v)return'';const d=new Date(v);if(isNaN(d))return'';return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).format(d)};const today=manilaDay(new Date());return ($input.first().json.entries||[]).filter(e=>{const v=e.event||{};return manilaDay(v.end_at||v.start_at)>=today}).map(e=>{const v=e.event,c=(v.geo_address_info||{}).city||'';return {json:{type:'event',name:v.name,location:/manila|makati|taguig|pasig|quezon|mandaluyong|pasay/i.test(c)?'NCR':(c?'Luzon':'Online'),city:c,tags:['general'],roles:['student','professional','volunteer'],source:'Luma',url:'https://luma.com/'+v.url,starts_at:v.start_at,external_id:v.api_id}}});"
    }
   },
   {

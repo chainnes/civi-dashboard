@@ -49,6 +49,9 @@ if (new Set(fills).size !== 1) fail(`favicon logo is not one color: ${[...new Se
 const index = await readFile(path.join(root, "index.html"), "utf8");
 const logo = index.match(/<span class="logo"[\s\S]*?<\/span>/);
 if (!logo || !/fill="currentColor"/.test(logo[0]) || /#[0-9a-fA-F]{3,8}/.test(logo[0])) fail("header logo is not a single currentColor mark");
-if (!/navigator\.geolocation\.getCurrentPosition/.test(await readFile(path.join(root, "js/hub.js"), "utf8"))) fail("map does not request geolocation");
+const hub = await readFile(path.join(root, "js/hub.js"), "utf8");
+if (!/navigator\.geolocation\.getCurrentPosition/.test(hub)) fail("map does not request geolocation");
+if (!/js\/event-dates\.js/.test(index)) fail("index.html does not load event dates");
+if (!/freshenDataFile/.test(hub) || !/filterUpcoming/.test(hub)) fail("map does not filter events to upcoming Manila dates");
 
 console.log(`civi-ph build ok (${files.length} scripts, ${prov.features.length} provinces, static output /)`);

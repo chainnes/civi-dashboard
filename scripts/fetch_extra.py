@@ -4,7 +4,8 @@ Directory: Luma public discover feed (Manila place), plus official agency websit
 Law refs: LawPhil Republic Act index pages (public, no robots.txt restriction found Oct 28, 2026).
 Not scraped (blocked by Cloudflare bot challenge, HTTP 403): Official Gazette, Senate, House -> link-only.
 Not scraped by policy: Instagram, Facebook (ToS), Eventbrite HTML (ToS forbids scraping; use its API with your own token)."""
-import json, re, os, urllib.request, datetime as dt, pathlib, html, time
+import json, re, os, urllib.request, datetime as dt, pathlib, html, time, sys
+sys.path.insert(0, str(pathlib.Path(__file__).parent)); import event_dates
 D = pathlib.Path(__file__).resolve().parent.parent / "data"; D.mkdir(exist_ok=True)
 UA = {"User-Agent": "Mozilla/5.0 (CiviMVP fetcher; contact via repo)"}
 get = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=30).read()
@@ -28,9 +29,10 @@ try:
     d = json.loads(get("https://api.lu.ma/discover/get-paginated-events?discover_place_api_id=discplace-XeAvnK62YmCW54R&pagination_limit=50"))
     for e in d.get("entries", []):
         ev = e["event"]; city = (ev.get("geo_address_info") or {}).get("city") or ""
-        items.append({"type": "event", "name": ev["name"], "location": region(city) if ev.get("location_type") != "online" else "Online",
+        row = {"type": "event", "name": ev["name"], "location": region(city) if ev.get("location_type") != "online" else "Online",
             "city": city, "tags": tags(ev["name"]), "roles": ["student", "professional", "volunteer"], "source": "Luma",
-            "url": "https://luma.com/" + ev["url"], "starts_at": ev.get("start_at"), "external_id": ev["api_id"]})
+            "url": "https://luma.com/" + ev["url"], "starts_at": ev.get("start_at"), "end_date": ev.get("end_at"), "external_id": ev["api_id"]}
+        if event_dates.is_upcoming(row): items.append(row)
     status["Luma"] = f"ok ({len(d.get('entries', []))})"
 except Exception as e: status["Luma"] = f"fail: {e}"
 
