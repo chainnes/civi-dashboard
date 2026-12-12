@@ -43,12 +43,13 @@ const SAMPLE_PETITION = { id: "sample-1", sample: true, title: "SAMPLE: Publish 
   sources: ["https://www.dpwh.gov.ph/dpwh/gis/project_monitoring", "https://lawphil.net/executive/execord/eo2016/eo_2_2016.html"], goal: 100, handle: "civi_sample", created_at: "2026-10-29T01:00:00Z", signatures: 0, updates: [] };
 async function empGet(kind) {
   const r = await api("empower?kind=" + kind);
-  if (!r.demo && !r.error) return r;
+  if (!r.demo && !r.error) return kind === "events" ? { ...r, items: (r.items || []).filter(e => CiviEventDates.isUpcomingEvent(e, undefined, { event: true })) } : r;
   const items = demoStore.get("emp_" + kind), mine = demoStore.get("emp_mine_" + kind);
   if (kind === "petitions") { items.forEach(p => p.signatures = (p.signers || []).length); return { items: [...items, SAMPLE_PETITION], mine }; }
   if (kind === "reports") { items.forEach(p => p.metoo = (p.metoo_by || []).length); return { items, mine }; }
   if (kind === "impact") { const p = (await empGet("petitions")).items.filter(x => !x.sample && x.signatures >= x.goal).map(x => ({ kind: "petition", id: x.id, title: x.title, n: x.signatures, created_at: x.created_at }));
     const rr = (await empGet("reports")).items.filter(x => x.status === "Resolved").map(x => ({ kind: "report", id: x.id, title: x.title, n: x.metoo, created_at: x.created_at })); return { items: [...p, ...rr] }; }
+  if (kind === "events") return { items: items.filter(e => CiviEventDates.isUpcomingEvent(e, undefined, { event: true })), mine };
   return { items, mine };
 }
 async function empPost(body) {
@@ -297,11 +298,11 @@ async function toggleAction(on) {
   const [dir, gaz, hub, ev, R] = await Promise.all([data("directory"), data("gazetteer"), data("directory_hub"), empGet("events"), empGet("reports")]);
   const loc = s => { s = String(s || "").toLowerCase(); for (const k in gaz) if (s.includes(k)) return gaz[k].ll; return s.includes("ncr") || s.includes("manila") ? [14.5995, 120.9842] : null; };
   const pts = [];
-  dir.items.filter(i => i.type === "event").forEach(i => { const ll = loc(i.city + " " + i.location); if (ll) pts.push({ ll, k: "Community event", title: i.name, sub: `${i.city} · ${new Date(i.starts_at).toLocaleString("en-PH", { timeZone: "Asia/Manila" })} PHT`, url: i.url, label: "Source: Luma (public event)" }); });
-  ev.items.filter(e => e.lat != null).forEach(e => pts.push({ ll: [e.lat, e.lng], k: e.kind, title: e.title, sub: `${e.place} · ${new Date(e.starts_at).toLocaleString("en-PH")}`, url: e.url, label: "User-submitted, unverified" }));
+  dir.items.filter(i => i.type === "event" && CiviEventDates.isUpcomingEvent(i)).forEach(i => { const ll = loc(i.city + " " + i.location); const day = CiviEventDates.eventEndDay(i); if (ll) pts.push({ ll, k: "Community event", title: i.name, sub: `${i.city} · ${day} · Asia/Manila`, url: i.url, label: "Source: Luma (public event)", day }); });
+  ev.items.filter(e => e.lat != null && CiviEventDates.isUpcomingEvent(e, undefined, { event: true })).forEach(e => { const day = CiviEventDates.eventEndDay({ ...e, type: "event" }); pts.push({ ll: [e.lat, e.lng], k: e.kind, title: e.title, sub: `${e.place} · ${day} · Asia/Manila`, url: e.url, label: "User-submitted, unverified", day }); });
   R.items.filter(r => r.lat != null && !r.hidden).forEach(r => pts.push({ ll: [r.lat, r.lng], k: "Sumbong report", title: r.title, sub: r.status, url: "#/sumbong", label: "User-submitted, unverified" }));
   actionLayer = L.layerGroup(pts.map(p => L.marker(p.ll, { icon: L.divIcon({ className: "", html: `<div class="pin act" style="--c:${AKIND[p.k] || "#9aa8bb"}">✊</div>`, iconSize: [20, 20] }) })
-    .bindPopup(`<div class="pc"><span class="chip" style="color:${AKIND[p.k]}">${esc(p.k)}</span> <span class="chip warn">${esc(p.label)}</span><h4>${esc(p.title)}</h4><p>${esc(p.sub)}</p>${p.url ? `<a href="${esc(p.url)}" ${p.url.startsWith("http") ? 'target="_blank" rel="noopener"' : ""}>Open ↗</a>` : ""}</div>`))).addTo(map);
+    .bindPopup(`<div class="pc"><span class="chip" style="color:${AKIND[p.k]}">${esc(p.k)}</span> <span class="chip warn">${esc(p.label)}</span><h4>${esc(p.title)}</h4><p>${p.day ? `<time data-day="${esc(p.day)}">${esc(p.day)}</time> · ` : ""}${esc(p.sub)}</p>${p.url ? `<a href="${esc(p.url)}" ${p.url.startsWith("http") ? 'target="_blank" rel="noopener"' : ""}>Open ↗</a>` : ""}</div>`))).addTo(map);
   const vol = hub.items.filter(i => i.cat === "Volunteer & NGOs");
   $("#view").insertAdjacentHTML("beforeend", `<div class="act-panel glass" id="actPanel" role="region" aria-label="${esc(t("action_map"))}"><div class="row spread"><b class="with-ico">${civiIcon("empower")} ${t("action_map")}</b><span class="chip">${pts.length} on map</span></div><ul class="act-legend">${Object.entries(AKIND).map(([k, c]) => `<li><span class="legend-dot" style="--c:${c}"></span>${k}</li>`).join("")}</ul>
    <div class="sub" style="font-size:11px">${vol.length} nationwide volunteer groups have no single location: <a href="#/directory">Directory</a>. Event sources are shown in each point's details.</div>
@@ -312,10 +313,10 @@ function eventForm() {
   if (needLogin()) return;
   openModal(`<h2>＋ ${t("add_event")}</h2><div class="disc">${t("event_rule")}</div><form id="evf" class="stack"><label>Title<input name="title" required minlength="5" maxlength="140"></label>
    <label>Type<select name="kind">${["Public hearing", "Peaceful assembly", "Volunteer activity", "Community meeting", "Other"].map(k => `<option>${k}</option>`).join("")}</select></label>
-   <label>Date & time<input type="datetime-local" name="starts_at" required></label><label>Place (province or city)<input name="place" required maxlength="120" placeholder="e.g. Quezon City"></label>
+   <label>Date & time<input type="datetime-local" name="starts_at" required min="${CiviEventDates.manilaToday()}T00:00"></label><label>Place (province or city)<input name="place" required maxlength="120" placeholder="e.g. Quezon City"></label>
    <label>Official/organizer link (https)<input name="url" placeholder="https://"></label><div class="row"><button class="btn">${t("publish")}</button><button type="button" class="btn ghost" data-close>${t("cancel")}</button></div></form>`);
   $("#evf").onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const gaz = await data("gazetteer"); let ll = null; const s = f.place.toLowerCase(); for (const k in gaz) if (s.includes(k)) { ll = gaz[k].ll; break; }
-    if (!ll) return toast("Place not found. Use a province or city name."); const r = await empPost({ action: "event_create", ...f, starts_at: new Date(f.starts_at).toISOString(), lat: ll[0], lng: ll[1] }); if (r && !r.error) { closeModal(); toggleAction(true); } };
+    if (!ll) return toast("Place not found. Use a province or city name."); const starts_at = new Date(f.starts_at).toISOString(); if (!CiviEventDates.isUpcomingEvent({ type: "event", starts_at })) return toast("Choose today or a later date (Asia/Manila)."); const r = await empPost({ action: "event_create", ...f, starts_at, lat: ll[0], lng: ll[1] }); if (r && !r.error) { closeModal(); toggleAction(true); } };
 }
 
 /* ---------- wire into router ---------- */

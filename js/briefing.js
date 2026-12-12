@@ -23,7 +23,7 @@ async function buildDemoBriefing(p) {
   const ts = it => +new Date(it.time) || 0, out = [];
   for (const [k, , , cats] of BTOPICS) {
     if (!p.topics.includes(k) || !cats.length) continue;
-    m.items.filter(i => cats.includes(i.cat) && /^https:\/\//.test(i.url || "")).map(i => ({ i, s: (local(i) ? 3 : 0) + (i.kind === "news" ? 1 : 0) + ts(i) / 1e13 }))
+    m.items.filter(i => cats.includes(i.cat) && /^https:\/\//.test(i.url || "") && CiviEventDates.isUpcomingEvent(i)).map(i => ({ i, s: (local(i) ? 3 : 0) + (i.kind === "news" ? 1 : 0) + ts(i) / 1e13 }))
       .sort((a, b) => b.s - a.s).slice(0, k === "disaster" ? 2 : 3)
       .forEach(({ i, s }) => out.push({ kind: i.kind === "event" ? "event" : "news", topic: k, title: deEnt(i.title), source: i.source, url: i.url, summary: deEnt(i.summary || ""), summary_is_ai: false, local: local(i), rank: s }));
   }

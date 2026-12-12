@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Civi Philippines hub. Static site; Cloudflare Pages publishes this directory as-is.",
   "scripts": {
-    "test": "node --test functions/_ai.test.js tests/map-brand.test.js",
+    "test": "node --test functions/_ai.test.js tests/map-brand.test.js tests/events-upcoming.test.js",
     "build": "node scripts/build.mjs"
   }
 }

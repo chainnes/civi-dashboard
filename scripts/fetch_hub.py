@@ -5,6 +5,7 @@ PSA OpenSTAT PXWeb API, World Bank API, Frankfurter (ECB reference rates), exist
 import json, re, math, urllib.request, datetime as dt, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from taxonomy import categorize, CATEGORIES
+from event_dates import is_upcoming
 R = pathlib.Path(__file__).resolve().parent.parent; D = R / "data"
 UA = {"User-Agent": "Mozilla/5.0 (Civi beta fetcher; contact via repo)", "content-type": "application/json"}
 def get(u, body=None):
@@ -122,10 +123,12 @@ for g0 in json.loads((D / "gdacs.json").read_text())["items"]:
     items.append({"kind": "hazard", "title": g0["title"][:140], "url": g0["link"], "source": "GDACS (UN/EC)", "stype": "Government / agency",
         "cat": "Disaster & Weather", "time": g0.get("published"), "summary": g0.get("summary", "")[:220], "place": "Philippines (regional)", "ll": None, "geo": "national"})
 for e in json.loads((D / "directory.json").read_text())["items"]:
-    if e.get("type") != "event": continue
+    if e.get("type") != "event" or not is_upcoming(e): continue
     g = geotag((e.get("city") or "") + " " + (e.get("location") or ""))
-    items.append({"kind": "event", "title": e["name"], "url": e["url"], "source": e["source"], "stype": "Community",
-        "cat": "Community Events", "time": e.get("starts_at"), "place": e.get("city") or "", "ll": g["ll"] if g else ncr, "geo": "psgc-match"})
+    row = {"kind": "event", "title": e["name"], "url": e["url"], "source": e["source"], "stype": "Community",
+        "cat": "Community Events", "time": e.get("starts_at"), "place": e.get("city") or "", "ll": g["ll"] if g else ncr, "geo": "psgc-match"}
+    if e.get("end_date"): row["end_date"] = e["end_date"]
+    items.append(row)
 save("map_items.json", {"fetched_at": now, "categories": CATEGORIES, "items": items})
 kpis["items"]["hazards_30d"] = {"label": "M4+ quakes, last 30 days", "unit": "", "value": sum(1 for i in items if i["kind"] == "hazard" and i["source"] == "USGS"), "source": "USGS FDSN", "url": "https://earthquake.usgs.gov/", "official": True}
 cc = {}

@@ -20,9 +20,17 @@ async function api(path, opts = {}) {
     if (!r.ok) return { error: d.error || r.status }; return d;
   } catch { return { demo: true }; }
 }
-const data = async n => state.cache[n] ||= await fetch(`/data/${n}.json`).then(r => r.json());
-const ago = s => { const d = new Date(s); if (isNaN(d)) return ""; const h = (Date.now() - d) / 36e5; return h < 1 ? "just now" : h < 24 ? `${h | 0}h ago` : h < 24 * 60 ? `${(h / 24) | 0}d ago` : d.toLocaleDateString("en-PH"); };
+const data = async n => { if (state.cache[n]) return state.cache[n]; await whenEventDates(); const raw = await fetch(`/data/${n}.json`).then(r => r.json()); state.cache[n] = CiviEventDates.freshenDataFile(n, raw); return state.cache[n]; };
+const ago = s => { const d = new Date(s); if (isNaN(d)) return ""; const h = (Date.now() - d) / 36e5; if (h <= -36) return `in ${Math.round(-h / 24)}d`; if (h <= -1) return `in ${Math.ceil(-h)}h`; if (h < 0) return "soon"; return h < 1 ? "just now" : h < 24 ? `${h | 0}h ago` : h < 24 * 60 ? `${(h / 24) | 0}d ago` : d.toLocaleDateString("en-PH"); };
 const demoStore = { get: k => JSON.parse(localStorage.getItem("civi.demo." + k) || "[]"), set: (k, v) => localStorage.setItem("civi.demo." + k, JSON.stringify(v)) };
+function whenEventDates() {
+  if (globalThis.CiviEventDates) return Promise.resolve();
+  return new Promise(resolve => {
+    const done = () => { document.removeEventListener("civi:events-ready", done); resolve(); };
+    document.addEventListener("civi:events-ready", done);
+    if (globalThis.CiviEventDates) done();
+  });
+}
 const footer = (cls = "") => `<footer class="footer glass ${cls}"><a href="#/privacy">${t("privacy")}</a><a href="#/terms">${t("terms")}</a><a href="#/disclaimer">${t("disclaimer")}</a><a href="#/donate">💛 ${t("donate")}</a>${state.lang !== "en" ? `<a href="#" class="i18n-fb" onclick="event.preventDefault();translationFeedback()">✎ ${t("suggest_tr")}</a>` : ""}<a href="mailto:privacy@chainnes.com">privacy@chainnes.com</a><span>© Chainnes · Civi beta</span></footer>`;
 const chipDisc = (k, cls = "warn") => `<span class="chip ${cls}" title="${esc(t(k))}">ⓘ ${esc(t(k))}</span>`;
 
@@ -138,7 +146,8 @@ async function viewMap() {
     let el = $("#locSheet");
     if (!el) { document.body.insertAdjacentHTML("beforeend", `<aside id="locSheet" class="loc-sheet glass" hidden role="region" aria-labelledby="locSheetH"></aside>`); el = $("#locSheet"); }
     if (!focusPlace) { closeLocSheet(); return; }
-    const items = placeItems(focusPlace).sort((a, b) => new Date(b.time || 0) - new Date(a.time || 0));
+    const stamp = i => +new Date(i.time || i.starts_at || i.date || i.start_date || 0) || 0;
+    const items = placeItems(focusPlace).sort((a, b) => { const ae = CiviEventDates.isEventRecord(a), be = CiviEventDates.isEventRecord(b); if (ae || be) { if (ae !== be) return ae ? -1 : 1; return stamp(a) - stamp(b); } return stamp(b) - stamp(a); });
     const sig = `${focusPlace.kind}|${focusPlace.name}|${hotUrl || ""}|${items.map(i => i.url).join("\n")}`;
     if (el.dataset.sig === sig && !el.hidden) return;
     const scroll = el.querySelector(".loc-events")?.scrollTop || 0;
@@ -146,7 +155,7 @@ async function viewMap() {
     const kind = t("lvl_" + focusPlace.kind);
     el.innerHTML = `<header class="loc-h"><div class="loc-h-t"><h4 id="locSheetH">${esc(focusPlace.name)}</h4><p>${items.length} ${esc(t("items_here"))}</p></div><button type="button" class="btn ghost sm ico-btn" id="locClose" aria-label="${esc(t("loc_close"))}">${civiIcon("close")}</button></header>
       <div class="row loc-acts"><button type="button" class="btn ghost sm" id="locZoom">${esc(t("zoom_here"))}</button><button type="button" class="btn ghost sm" id="locOnly">${esc(t("show_only"))}</button><span class="chip">${esc(kind === "lvl_" + focusPlace.kind ? focusPlace.kind : kind)}</span></div>
-      ${items.length ? `<ul class="loc-events">${items.map((i, n) => `<li><button type="button" data-i="${n}" class="${i.url === hotUrl ? "on" : ""}"><span class="loc-ev-t"><span class="legend-dot" style="--c:${CAT[i.cat] || "#9aa8bb"}"></span>${esc(i.title)}</span><span class="loc-ev-m">${esc(i.cat)}${i.time ? " · " + esc(eventWhen(i.time)) : ""}${i.source ? " · " + esc(i.source) : ""}</span></button></li>`).join("")}</ul>` : `<p class="loc-empty">${esc(t("loc_empty"))}</p>`}`;
+      ${items.length ? `<ul class="loc-events">${items.map((i, n) => { const day = CiviEventDates.isEventRecord(i) ? CiviEventDates.eventEndDay(i) : ""; return `<li><button type="button" data-i="${n}"${day ? ` data-day="${esc(day)}" data-kind="event"` : ""} class="${i.url === hotUrl ? "on" : ""}"><span class="loc-ev-t"><span class="legend-dot" style="--c:${CAT[i.cat] || "#9aa8bb"}"></span>${esc(i.title)}</span><span class="loc-ev-m">${esc(i.cat)}${i.time ? " · " + esc(eventWhen(i.time)) : ""}${i.source ? " · " + esc(i.source) : ""}</span></button></li>`; }).join("")}</ul>` : `<p class="loc-empty">${esc(t("loc_empty"))}</p>`}`;
     el._items = items;
     const list = el.querySelector(".loc-events"); if (list) list.scrollTop = scroll;
     $("#locClose").onclick = () => { dismissed = focusPlace?.name || null; focusPlace = null; hotUrl = null; renderLocSheet(); };
@@ -206,7 +215,7 @@ async function viewMap() {
   const [geo, items, kpis, gaz] = await Promise.all([data("geo_regions"), data("map_items"), data("kpis"), data("gazetteer")]);
   maskLayer = null;
   const shared = await api("map?kind=shared"); const userItems = shared.demo ? demoStore.get("links") : (shared.items || []);
-  const all = [...items.items, ...userItems]; all.forEach(i => regionOf(i, geo)); state._all = all; state._geo = geo;
+  const all = CiviEventDates.filterUpcoming([...items.items, ...userItems]); all.forEach(i => regionOf(i, geo)); state._all = all; state._geo = geo;
   regionLayer = L.geoJSON(geo, { style: { color: "#CE1126", weight: 1.15, opacity: .92, fillColor: "#0038A8", fillOpacity: .03, lineJoin: "round" },
     onEachFeature: (f, l) => { l.on({ mouseover: () => l.setStyle({ fillOpacity: .16, weight: 1.6 }), mouseout: () => l.setStyle({ fillOpacity: .03, weight: 1.15 }),
       click: e => { const n = f.properties.name, z = map.getZoom();
@@ -476,9 +485,10 @@ function renderFilters(all) {
     $$("[data-only]", d).forEach(b => b.onclick = () => onlyIn(g, b.dataset.only)); });
 }
 function card(i) {
+  const day = CiviEventDates.isEventRecord(i) ? CiviEventDates.eventEndDay(i) : "";
   return `<div class="pc">${typeof favBtn === "function" ? favBtn("news", i.url, i.title, i.url) : ""}<div class="chips"><span class="chip" style="border-color:${CAT[i.cat]};color:${CAT[i.cat]}">● ${esc(i.cat)}</span><span class="chip">${esc(i.stype)}</span>${i.geo === "psgc-match" ? '<span class="chip warn" title="Location guessed from place names (PSGC match)">≈ location</span>' : ""}</div>
   <h4>${esc(i.title)}</h4>${i.summary ? `<p>${esc(i.summary.slice(0, 160))}${i.summary.length > 160 ? "…" : ""}</p>` : ""}
-  <div class="meta"><span>📍 ${esc(i.place || "")}</span><span>${esc(i.source)} · ${ago(i.time)}</span></div>
+  <div class="meta"><span>📍 ${esc(i.place || "")}</span><span>${day ? `<time data-day="${esc(day)}">${esc(day)}</time> · ` : ""}${esc(i.source)} · ${ago(i.time)}</span></div>
   <div class="row spread" style="margin-top:8px"><a href="${esc(i.url)}" target="_blank" rel="noopener nofollow">Open source ↗</a>${i.stype === "User-submitted" ? `<span class="chip warn">${esc(t("d_user"))}</span>` : ""}</div></div>`;
 }
 function drawPins(all) {
@@ -491,7 +501,7 @@ function drawPins(all) {
   });
   if (localStorage.getItem("civi.pins") !== "0") map.addLayer(cluster); window.civiHover?.(cluster);
 }
-function renderMapList(all) { const el = $("#mapList"); if (!el) return; el.innerHTML = `<h2>${t("map_list")}</h2><ul>${visible(all).map(i => `<li><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a> (${esc(i.cat)}, ${esc(i.place || "")}, ${esc(i.source)})</li>`).join("")}</ul>`; }
+function renderMapList(all) { const el = $("#mapList"); if (!el) return; el.innerHTML = `<h2>${t("map_list")}</h2><ul>${visible(all).map(i => { const day = CiviEventDates.isEventRecord(i) ? CiviEventDates.eventEndDay(i) : ""; return `<li${day ? ` data-day="${esc(day)}" data-kind="event"` : ""}><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a> (${esc(i.cat)}, ${esc(i.place || "")}, ${esc(i.source)})</li>`; }).join("")}</ul>`; }
 function renderLatest(all) {
   const el = $("#latest"); if (!el) return;
   el.innerHTML = visible(all).filter(i => i.kind !== "hazard").sort((a, b) => new Date(b.time) - new Date(a.time)).slice(0, 7)
@@ -525,8 +535,8 @@ async function viewDirectory() {
   const draw = () => {
     $("#dtabs").innerHTML = ["All", ...cats].map(c => `<button class="${c === cur ? "on" : ""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
     $$("#dtabs button").forEach(b => b.onclick = () => { cur = b.dataset.c; draw(); });
-    $("#dgrid").innerHTML = d.items.filter(i => (cur === "All" || i.cat === cur) && (i.name + i.desc).toLowerCase().includes(q)).map(i => `<div class="card glass"><span class="chip">${esc(i.cat)}</span>${i.access ? ` <span class="chip ${i.access === "A" ? "ok" : "warn"}">access ${esc(i.access)}</span>` : ""}
-      <h4>${esc(i.name)}</h4>${i.phone ? `<div class="v" style="font-size:22px;color:var(--lime)">☎ <a href="tel:${esc(i.phone)}" style="color:inherit">${esc(i.phone)}</a></div>` : ""}${i.phone_src ? `<div style="font-size:10.5px">Hotline source: <a href="${esc(i.phone_src)}" target="_blank" rel="noopener">official page ↗</a></div>` : ""}<p>${esc(i.desc)}</p>${i.status ? `<p style="font-size:10.5px;color:var(--mute)">${i.status === "live" ? "✓ site checked live" : "✓ site up (blocks automated checks)"} · ${esc(i.checked)}</p>` : ""}${i.starts_at ? `<p>🗓 ${new Date(i.starts_at).toLocaleString("en-PH", { timeZone: "Asia/Manila" })} PHT</p>` : ""}<a href="${esc(i.url)}" target="_blank" rel="noopener">Official site ↗</a></div>`).join("") || "<p>No matches.</p>";
+    $("#dgrid").innerHTML = CiviEventDates.filterUpcoming(d.items).filter(i => (cur === "All" || i.cat === cur) && ((i.name || "") + (i.desc || "")).toLowerCase().includes(q)).map(i => { const day = CiviEventDates.isEventRecord(i) ? CiviEventDates.eventEndDay(i) : ""; return `<div class="card glass"${day ? ` data-day="${esc(day)}" data-kind="event"` : ""}><span class="chip">${esc(i.cat)}</span>${i.access ? ` <span class="chip ${i.access === "A" ? "ok" : "warn"}">access ${esc(i.access)}</span>` : ""}
+      <h4>${esc(i.name)}</h4>${i.phone ? `<div class="v" style="font-size:22px;color:var(--lime)">☎ <a href="tel:${esc(i.phone)}" style="color:inherit">${esc(i.phone)}</a></div>` : ""}${i.phone_src ? `<div style="font-size:10.5px">Hotline source: <a href="${esc(i.phone_src)}" target="_blank" rel="noopener">official page ↗</a></div>` : ""}<p>${esc(i.desc)}</p>${i.status ? `<p style="font-size:10.5px;color:var(--mute)">${i.status === "live" ? "✓ site checked live" : "✓ site up (blocks automated checks)"} · ${esc(i.checked)}</p>` : ""}${day ? `<p data-day="${esc(day)}">🗓 ${esc(day)} · Asia/Manila</p>` : ""}<a href="${esc(i.url)}" target="_blank" rel="noopener">Official site ↗</a></div>`; }).join("") || "<p>No matches.</p>";
   };
   $("#q").oninput = e => { q = e.target.value.toLowerCase(); draw(); }; draw();
 }
@@ -666,7 +676,7 @@ const ROUTES = { map: viewMap, directory: viewDirectory, lounge: viewLounge, aca
   privacy: () => page(`<div class="prose">${LEGAL.privacy}</div>`), terms: () => page(`<div class="prose">${LEGAL.terms}</div>`), disclaimer: () => page(`<div class="prose">${LEGAL.disclaimer}</div>`) };
 function route() {
   const r = (location.hash.replace("#/", "") || "map").split("?")[0].split("/")[0];
-  if (r !== "map") closeWelcome(false, { resumeTour: false });
+  if (r !== "map") { closeWelcome(false, { resumeTour: false }); $("#locSheet")?.remove(); document.body.classList.remove("loc-open"); }
   charts.forEach(c => c.destroy()); charts = []; if (map) { map.remove(); map = null; cluster = null; }
   const dock = r === "howto" || r === "course" ? "academy" : r;
   $$("#dock a").forEach(a => a.classList.toggle("on", a.dataset.r === dock));
@@ -674,6 +684,6 @@ function route() {
 }
 $("#lang").innerHTML = CIVI_LANGS.map(([c, n]) => `<option value="${c}">${n}${c === "en" ? "" : " ·MT"}</option>`).join("");
 $("#lang").value = state.lang; $("#lang").onchange = e => { state.lang = e.target.value; localStorage.setItem("civi.lang", state.lang); route(); };
-addEventListener("hashchange", () => route());
-loadMe().then(() => route());
+addEventListener("hashchange", () => { whenEventDates().then(() => route()); });
+whenEventDates().then(() => loadMe()).then(() => route());
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});

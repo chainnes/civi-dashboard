@@ -2,6 +2,7 @@
 // POST {action, ...} (login required, same-origin; all writes go through RLS / security-definer RPCs in supabase/migrations/20261029105517_empower.sql).
 // Civi NEVER sends letters, FOI requests or emails: it only stores drafts/status the user owns.
 import { json, configured, notConfigured, sb, currentUser, sameOrigin, fail } from "../_lib.js";
+import { isUpcomingEvent } from "../../js/event-dates.js";
 const VIEWS = { petitions: "petitions_public?select=*&order=created_at.desc&limit=200", reports: "reports_public?select=*&order=created_at.desc&limit=500",
   project_updates: "project_updates_public?select=*&order=created_at.desc&limit=500", events: "user_events_public?select=*&order=starts_at.asc&limit=300",
   impact: "impact_public?select=*&order=created_at.desc&limit=100" };
@@ -19,7 +20,8 @@ export async function onRequestGet({ request, env }) {
     const me = await currentUser(request, env);
     if (me && kind === "petitions") mine = (await sb(env, `petition_signatures?select=petition_id&user_id=eq.${me.user.id}`, { token: me.token })).map(r => r.petition_id);
     if (me && kind === "reports") mine = (await sb(env, `report_metoo?select=report_id&user_id=eq.${me.user.id}`, { token: me.token })).map(r => r.report_id);
-    return json({ items, mine, storage: env.SUPABASE_URL + "/storage/v1/object/public/sumbong-photos/" });
+    const upcoming = kind === "events" ? items.filter(row => isUpcomingEvent(row, undefined, { event: true })) : items;
+    return json({ items: upcoming, mine, storage: env.SUPABASE_URL + "/storage/v1/object/public/sumbong-photos/" });
   } catch (e) { return fail(e); }
 }
 export async function onRequestPost({ request, env }) {
@@ -49,7 +51,10 @@ export async function onRequestPost({ request, env }) {
       case "report_status": return json({ ok: await rpc("report_set_status", { p_id: b.id, p_status: s(b.status, 30) }) });
       case "report_flag": return json({ ok: await rpc("report_flag", { p_id: b.id, p_reason: s(b.reason, 200) }) });
       case "project_update": return json({ id: await rpc("project_update_add", { p_project: s(b.project_id, 40), p_body: s(b.body, 1000), p_report: b.report_id || null }) });
-      case "event_create": return json({ id: await rpc("event_create", { p_title: s(b.title, 140), p_kind: s(b.kind, 40), p_starts: b.starts_at, p_place: s(b.place, 120), p_lat: num(b.lat), p_lng: num(b.lng), p_url: https([b.url])[0] || "" }) });
+      case "event_create": {
+        if (!isUpcomingEvent({ type: "event", starts_at: b.starts_at })) return json({ error: "event_in_past" }, 400);
+        return json({ id: await rpc("event_create", { p_title: s(b.title, 140), p_kind: s(b.kind, 40), p_starts: b.starts_at, p_place: s(b.place, 120), p_lat: num(b.lat), p_lng: num(b.lng), p_url: https([b.url])[0] || "" }) });
+      }
       case "foi_save": { const row = { agency: s(b.agency, 160), data_requested: s(b.data_requested, 2000), purpose: s(b.purpose, 600), format: s(b.format, 60), tracking_no: s(b.tracking_no, 60) || null, status: s(b.status, 30) || "Draft", filed_on: b.filed_on || null, updated_at: new Date().toISOString() };
         if (b.id) return json({ ok: await sb(env, `foi_requests?id=eq.${encodeURIComponent(b.id)}`, { method: "PATCH", body: row, ...tok }) });
         return json({ ok: await sb(env, "foi_requests", { method: "POST", body: { ...row, user_id: me.user.id }, ...tok, prefer: "return=minimal" }) }); }
