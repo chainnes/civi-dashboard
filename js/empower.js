@@ -252,7 +252,7 @@ async function viewFoi() {
     <label>${t("format")}<select name="format"><option>Spreadsheet (CSV/XLSX)</option><option>PDF</option><option>Photocopy</option><option>Any</option></select></label>
     <div class="row"><button type="button" class="btn ghost sm" id="fprev">👁️ ${t("preview")}</button><button class="btn sm">💾 ${t("save_track")}</button></div></form>
     <textarea id="fout" style="min-height:220px;margin-top:8px"></textarea><div class="row"><button class="btn ghost sm" id="fcopy">📋 ${t("copy")}</button><a class="btn ghost sm" href="https://www.foi.gov.ph/" target="_blank" rel="noopener">${t("open_efoi")} ↗</a></div></section>
-   <section class="card glass"><h2 style="margin-top:0">2 · ${t("foi_track")}</h2>${state.user ? "" : `<p>${t("need_login")}</p>`}<p style="font-size:11px;color:var(--mute)">🔒 ${t("foi_private")}</p>
+   <section class="card glass"><h2 style="margin-top:0">2 · ${t("foi_track")}</h2><p style="font-size:11px;color:var(--mute)">🔒 ${t("foi_private")}</p>
     ${mine.map(m => `<div class="upd"><b>${esc(m.agency)}</b><p style="font-size:12px">${esc(m.data_requested.slice(0, 160))}</p><div class="row"><select data-fs="${esc(m.id)}">${FOI_STAT.map(s => `<option ${s === m.status ? "selected" : ""}>${s}</option>`).join("")}</select>
       <input data-ft="${esc(m.id)}" value="${esc(m.tracking_no || "")}" placeholder="Tracking no." style="width:120px"><input type="date" data-fd="${esc(m.id)}" value="${esc(m.filed_on || "")}" style="width:140px"><button class="btn ghost sm" data-fdel="${esc(m.id)}">🗑️</button></div>
       ${m.filed_on ? `<small>${t("foi_due")}: ${addWorkdays(m.filed_on, 15)}</small>` : ""}</div>`).join("") || `<p class="sub">—</p>`}</section></div>`);
@@ -288,7 +288,7 @@ const AKIND = { "Community event": "#9dff6a", "Volunteer activity": "#36f1b8", "
 let actionLayer;
 async function addActionToggle() {
   if (!map || $("#actBtn")) return;
-  const btn = document.createElement("button"); btn.id = "actBtn"; btn.className = "btn sm action-toggle glass"; btn.textContent = "✊ " + t("action_map"); ($(".map-tools") || $("#view")).appendChild(btn);
+  const btn = document.createElement("button"); btn.id = "actBtn"; btn.className = "btn sm action-toggle glass with-ico"; btn.innerHTML = civiIcon("empower") + " " + t("action_map"); ($(".map-tools") || $("#view")).appendChild(btn);
   btn.onclick = () => toggleAction(!actionLayer); if (qs().get("layer") === "action" || sessionStorage.getItem("civi.action") === "1") toggleAction(true);
 }
 async function toggleAction(on) {
@@ -303,7 +303,7 @@ async function toggleAction(on) {
   actionLayer = L.layerGroup(pts.map(p => L.marker(p.ll, { icon: L.divIcon({ className: "", html: `<div class="pin act" style="--c:${AKIND[p.k] || "#9aa8bb"}">✊</div>`, iconSize: [20, 20] }) })
     .bindPopup(`<div class="pc"><span class="chip" style="color:${AKIND[p.k]}">${esc(p.k)}</span> <span class="chip warn">${esc(p.label)}</span><h4>${esc(p.title)}</h4><p>${esc(p.sub)}</p>${p.url ? `<a href="${esc(p.url)}" ${p.url.startsWith("http") ? 'target="_blank" rel="noopener"' : ""}>Open ↗</a>` : ""}</div>`))).addTo(map);
   const vol = hub.items.filter(i => i.cat === "Volunteer & NGOs");
-  $("#view").insertAdjacentHTML("beforeend", `<div class="act-panel glass" id="actPanel" role="region" aria-label="${esc(t("action_map"))}"><div class="row spread"><b>✊ ${t("action_map")}</b><span class="chip">${pts.length} on map</span></div><ul class="act-legend">${Object.entries(AKIND).map(([k, c]) => `<li><span class="legend-dot" style="--c:${c}"></span>${k}</li>`).join("")}</ul>
+  $("#view").insertAdjacentHTML("beforeend", `<div class="act-panel glass" id="actPanel" role="region" aria-label="${esc(t("action_map"))}"><div class="row spread"><b class="with-ico">${civiIcon("empower")} ${t("action_map")}</b><span class="chip">${pts.length} on map</span></div><ul class="act-legend">${Object.entries(AKIND).map(([k, c]) => `<li><span class="legend-dot" style="--c:${c}"></span>${k}</li>`).join("")}</ul>
    <div class="sub" style="font-size:11px">${vol.length} nationwide volunteer groups have no single location: <a href="#/directory">Directory</a>. Event sources are shown in each point's details.</div>
    <button class="btn ghost sm" id="addEv" style="margin-top:6px">＋ ${t("add_event")}</button></div>`);
   const fp = $("#fpanel"); if (fp && innerWidth >= 900) fp.prepend($("#actPanel")); $("#addEv").onclick = eventForm;

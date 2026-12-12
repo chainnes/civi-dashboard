@@ -399,7 +399,7 @@ function openChat() {
   $("#chatX").onclick = () => $("#chat").remove(); $("#chatF").onsubmit = e => { e.preventDefault(); const q = e.target.q.value.trim(); e.target.q.value = ""; q && ask(q); };
   $$("[data-sugg]").forEach(b => b.onclick = () => ask(b.dataset.sugg)); $("#chatF input").focus();
 }
-document.body.insertAdjacentHTML("beforeend", `<button class="chat-fab" id="chatFab" aria-label="Help chat">💬</button>`); $("#chatFab").onclick = openChat;
+document.body.insertAdjacentHTML("beforeend", `<button class="chat-fab" id="chatFab" aria-label="Help chat">${civiIcon("chat")}</button>`); $("#chatFab").onclick = openChat;
 
 /* ---------- onboarding tour (no deps) ---------- */
 const TOUR = [["#dock", "tour1"], [".map-tools", "tour2"], ["#fpanel", "tour3"], ["#glance", "tour4"], ["#briefBtn", "tour5"], ["#lang", "tour6"], ["#chatFab", "tour7"]];

@@ -48,6 +48,68 @@ test("bundled coast and province geometry is local GeoJSON", async () => {
   assert.match(prov.source, /CC BY 3.0 IGO/);
 });
 
+test("menu and map controls use one outline icon set", async () => {
+  const icons = await read("js/icons.js");
+  assert.match(icons, /fill="none"/);
+  assert.match(icons, /stroke="currentColor"/);
+  assert.match(icons, /stroke-width="1\.7"/);
+  assert.match(icons, /stroke-linecap="round"/);
+  assert.match(icons, /stroke-linejoin="round"/);
+  for (const name of ["map", "directory", "lounge", "academy", "empower", "saved", "help", "more", "news", "sun", "moon", "gear", "chart", "tag", "flag", "chat"]) {
+    assert.match(icons, new RegExp(`${name}:`));
+  }
+  const index = await read("index.html");
+  const dock = index.match(/<nav class="dock[\s\S]*?<\/nav>/)[0];
+  assert.doesNotMatch(dock, /\p{Extended_Pictographic}/u);
+  assert.match(dock, /data-ico="map"/);
+  assert.match(dock, /data-ico="saved"/);
+  assert.doesNotMatch(index, /id="briefBtn"[^>]*>[^<]*\p{Extended_Pictographic}/u);
+  const hub = await read("js/hub.js");
+  assert.match(hub, /id="lblAll"/);
+  assert.match(hub, /id="lblNone"/);
+  assert.match(hub, /id="legAll"/);
+  assert.match(hub, /id="legNone"/);
+  assert.match(hub, /id="locSheet"/);
+  assert.match(hub, /civiRenderLoc/);
+  assert.doesNotMatch(hub, /L\.popup\(\{ maxWidth: 380, autoPan: false \}\)/);
+});
+
+test("prototype header has no login gate", async () => {
+  const index = await read("index.html");
+  assert.doesNotMatch(index, /id="authBtn"/);
+  assert.doesNotMatch(index, />\s*Log in\s*</);
+  const hub = await read("js/hub.js");
+  assert.match(hub, /const needLogin = \(\) => false/);
+  assert.doesNotMatch(hub, /toast\(t\("need_login"\)\)/);
+  const briefing = await read("js/briefing.js");
+  assert.doesNotMatch(briefing, /Log in first|Log in to save/);
+});
+
+test("chrome uses frosted glass with a glowing edge", async () => {
+  const css = await read("css/hub.css");
+  assert.match(css, /--glow-edge:/);
+  assert.match(css, /--glow-soft:/);
+  assert.match(css, /backdrop-filter:blur\(18px\) saturate\(165%\)/);
+  assert.match(css, /\.glass\{[^}]*box-shadow:var\(--glow-soft\)/);
+  assert.match(css, /html\[data-theme=day\] body\{[^}]*--glass:rgba\(255,252,247,\.58\)/);
+});
+
+test("line map follows day and night", async () => {
+  const glow = await read("js/glow.js");
+  assert.match(glow, /window\.civiLineTheme/);
+  assert.match(glow, /#D99B00/);
+  assert.match(glow, /#CE1126/);
+  assert.match(glow, /#0038A8/);
+  assert.match(glow, /#FCD116/);
+  const css = await read("css/hub.css");
+  assert.match(css, /#F5F8FC/);
+  assert.match(css, /#EEF3F9/);
+  assert.match(css, /html\[data-theme=day\] #map,html\[data-theme=day\] body \.leaflet-container\.civi-line\{background:/);
+  assert.doesNotMatch(css, /html\[data-theme=day\] #map,html\[data-theme=day\] body \.leaflet-container\.civi-line\{background:[^}]*#070b14/);
+  const map2 = await read("js/map2.js");
+  assert.match(map2, /civiLineTheme\?\.\(\)/);
+});
+
 test("brand marks are strictly one color", async () => {
   const icon = await read("icons/icon.svg");
   assert.doesNotMatch(icon, /gradient|url\(/i);
