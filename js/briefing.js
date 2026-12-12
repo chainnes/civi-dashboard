@@ -49,7 +49,7 @@ async function viewBriefing() {
   const scope = p.place_name ? `${p.place_name} + national` : "Philippines (national)";
   page(`<div class="row spread"><h1 style="margin:0">📰 Your Civi Briefing</h1><a class="btn ghost sm" href="#/briefing/settings">⚙️ Settings</a></div>
    <p class="sub">${phtDate()} · ${esc(scope)} · ${p.topics.map(tLabel).map(esc).join(", ")}</p>
-   ${S.demo ? `<div class="disc">Demo: built in this browser from Civi's bundled public data. ${state.user ? "" : "Log in to save settings to your account and get email or push updates."}</div>` : ""}
+   ${S.demo ? `<div class="disc">Prototype: this briefing is built in your browser from Civi's public data. Settings stay on this device.</div>` : ""}
    <div class="disc">ⓘ Every story links to its original source. Civi ranks items by your topics and location; it doesn't write news. AI summaries, if any, are labeled machine-generated.</div>
    <h3 style="margin:14px 0 6px">Top stories</h3><ol class="blist">${items.map((it, i) => itemHTML(it, i + 1)).join("") || `<p>${t("empty")} Try adding topics in Settings.</p>`}</ol>
    <div class="row" style="margin-top:12px"><a class="btn" href="#/briefing/settings">Get this by email or push</a><a class="btn ghost" href="#/briefing/email">👁 Email preview</a></div>`);
@@ -58,9 +58,8 @@ async function viewBriefing() {
 async function viewBriefingSettings() {
   const S = await bState(), p = S.prefs, gz = await data("gazetteer");
   const places = Object.entries(gz).filter(([, v]) => v.psgc).sort((a, b) => (a[1].region + a[1].n).localeCompare(b[1].region + b[1].n));
-  const loggedOut = !state.user;
   page(`<a href="#/briefing">← Briefing</a><h1>⚙️ Briefing settings</h1><p class="sub">Choose what you want to hear about and how. Change or turn off anytime.</p>
-   ${S.demo ? `<div class="disc">Demo: settings are saved only in this browser. Email and push need the live Civi backend and a logged-in account.</div>` : ""}
+   ${S.demo ? `<div class="disc">Prototype: settings are saved only in this browser. Email and push send only when the live Civi backend is connected.</div>` : ""}
    <form id="bf" class="card glass" style="display:block">
     <h4>1 · Topics</h4><div class="filters" id="btop">${BTOPICS.map(([k, ic, l]) => `<label class="tpick"><input type="checkbox" name="topics" value="${k}" ${p.topics.includes(k) ? "checked" : ""}> ${ic} ${esc(l)}</label>`).join("")}</div>
     <h4>2 · Location (PSGC)</h4><select name="place" style="width:100%"><option value="">Whole Philippines (national only)</option>
@@ -88,7 +87,7 @@ async function viewBriefingSettings() {
     if (!topics.length) return toast("Pick at least one topic");
     if (f.email_on.checked && !f.email_consent.checked) return toast("Tick the email consent box to turn on email");
     if (f.push_on.checked && !f.push_consent.checked) return toast("Tick the push consent box to turn on push");
-    if ((f.email_on.checked || f.push_on.checked) && (loggedOut || S.demo)) { toast(loggedOut ? "Log in first to turn on email or push" : "Email and push need the live backend (demo saves in-app only)"); f.email_on.checked = f.push_on.checked = false; }
+    if ((f.email_on.checked || f.push_on.checked) && S.demo) { toast("Email and push need the live backend. This prototype keeps the briefing on this device."); f.email_on.checked = f.push_on.checked = false; }
     const np = { topics, place_psgc: g ? g.psgc : "", place_name: g ? g.n : "", areas: g ? [...new Set([f.place.value, g.n.toLowerCase().replace(/^city of /, ""), g.region.toLowerCase(), ISLAND(g.region)])].filter(Boolean) : [],
       in_app: true, email_on: f.email_on.checked, email_consent: f.email_consent.checked, email_freq: f.email_freq.value, email_hour: +f.email_hour.value, email_dow: +f.email_dow.value,
       push_on: f.push_on.checked, push_consent: f.push_consent.checked };

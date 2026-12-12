@@ -3,7 +3,7 @@
 (function () {
 const K = "civi.fg.hidden", get = () => new Set(JSON.parse(localStorage.getItem(K) || "[]")), put = s => localStorage.setItem(K, JSON.stringify([...s]));
 const key = d => d.id === "layersFg" ? "layers" : d.dataset.g;
-const name = d => (d.querySelector("summary")?.childNodes[0]?.textContent || key(d)).trim();
+const name = d => (d.querySelector("summary .sum-t")?.textContent || d.querySelector("summary")?.childNodes[0]?.textContent || key(d)).trim();
 const groups = () => $$("#fpanel details.fg").filter(d => key(d) && !d.closest(".fextra"));
 let busy = false;
 function apply() { if (busy) return; busy = true; const h = get();

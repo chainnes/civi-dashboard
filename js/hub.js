@@ -7,7 +7,7 @@ const CAT = { "Government": "#5aa9ff", "Laws & Policy": "#b48cff", "Disaster & W
   "Health": "#ff8fb1", "Environment": "#36f1b8", "Security": "#ff8a3d", "Transport & Infrastructure": "#7ee0ff", "Education": "#ffe36e", "Sports": "#4dd2a5",
   "Entertainment": "#f78bff", "Other": "#9aa8bb" };
 const STYPES = ["News outlet", "Government / agency", "Community", "User-submitted"];
-const state = { lang: localStorage.getItem("civi.lang") || "en", user: null, demo: false, cats: new Set(Object.keys(CAT)), stypes: new Set(STYPES), cache: {} };
+const state = { lang: localStorage.getItem("civi.lang") || "en", user: { handle: "guest", demo: true }, demo: true, cats: new Set(Object.keys(CAT)), stypes: new Set(STYPES), cache: {} };
 const t = k => (CIVI_I18N[state.lang] || {})[k] || CIVI_I18N.en[k] || k;
 const device = localStorage.getItem("civi.device") || (localStorage.setItem("civi.device", crypto.randomUUID()), localStorage.getItem("civi.device"));
 const toast = m => { const e = $("#toast"); e.textContent = m; e.classList.remove("hidden"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.add("hidden"), 3200); };
@@ -30,15 +30,19 @@ const chipDisc = (k, cls = "warn") => `<span class="chip ${cls}" title="${esc(t(
 function applyI18n() {
   $$("[data-i18n]").forEach(e => e.textContent = t(e.dataset.i18n));
   const b = $("#mtBanner"); if (state.lang !== "en") { b.textContent = "⚠ " + t("mt"); b.classList.remove("hidden"); } else b.classList.add("hidden");
-  document.documentElement.lang = state.lang; renderAuthBtn();
+  document.documentElement.lang = state.lang;
   if ($("#welcome")) paintWelcome(false);
 }
-function renderAuthBtn() { const b = $("#authBtn"); b.textContent = state.user ? `@${state.user.handle} · ${t("logout")}` : t("login"); }
 async function loadMe() {
   const r = await api("auth/me");
-  if (r.demo) { state.demo = true; state.user = JSON.parse(localStorage.getItem("civi.demo.user") || "null"); }
-  else { state.user = r.user || null; if (state.user && civiRef().ref_source && !localStorage.getItem("civi.ref.sent")) api("auth/referral", { method: "POST", body: civiRef() }).then(x => { if (!x.error && !x.demo) localStorage.setItem("civi.ref.sent", 1); }); }
-  renderAuthBtn();
+  if (r.user && !r.demo) {
+    state.demo = false; state.user = r.user;
+    if (civiRef().ref_source && !localStorage.getItem("civi.ref.sent")) api("auth/referral", { method: "POST", body: civiRef() }).then(x => { if (!x.error && !x.demo) localStorage.setItem("civi.ref.sent", 1); });
+  } else {
+    state.demo = true;
+    try { const saved = JSON.parse(localStorage.getItem("civi.demo.user") || "null"); if (saved?.handle) state.user = saved; } catch {}
+    if (!state.user?.handle) state.user = { handle: "guest", demo: true };
+  }
 }
 function openModal(html) { $("#modalCard").innerHTML = html; $("#modal").classList.remove("hidden"); }
 function closeModal() { $("#modal").classList.add("hidden"); }
@@ -63,14 +67,14 @@ function authModal(mode = "login") {
   f.onsubmit = async e => {
     e.preventDefault(); const v = Object.fromEntries(new FormData(f));
     if (su && !v.consent) return toast("Please accept the Terms and Privacy Policy");
-    if (state.demo) { state.user = { handle: v.handle || v.email.split("@")[0].replace(/[^a-z0-9_]/gi, "").slice(0, 20).toLowerCase(), demo: true }; localStorage.setItem("civi.demo.user", JSON.stringify(state.user)); closeModal(); renderAuthBtn(); route(); return toast("Demo account created on this device"); }
+    if (state.demo) { state.user = { handle: v.handle || v.email.split("@")[0].replace(/[^a-z0-9_]/gi, "").slice(0, 20).toLowerCase(), demo: true }; localStorage.setItem("civi.demo.user", JSON.stringify(state.user)); closeModal(); route(); return toast("Demo account created on this device"); }
     const r = await api(su ? "auth/signup" : "auth/login", { method: "POST", body: { ...v, consent: !!v.consent, ...civiRef() } });
     if (r.error) return toast("Failed: " + r.error); if (r.check_email) { closeModal(); return toast("Check your email to confirm your account"); }
     await loadMe(); closeModal(); route();
   };
 }
-$("#authBtn").onclick = async () => { if (!state.user) return authModal(); if (state.demo) localStorage.removeItem("civi.demo.user"); else await api("auth/logout", { method: "POST" }); state.user = null; renderAuthBtn(); route(); };
-const needLogin = () => { if (state.user) return false; toast(t("need_login")); authModal(); return true; };
+/* Public prototype: every view and action is open. No login button and no login gate. */
+const needLogin = () => false;
 
 /* ---------- MAP (home): Philippines only, smooth zoom, learning labels, smart filters ---------- */
 let maskLayer, selLayer, map, cluster, charts = [], labelLayer, regionLayer;
@@ -98,18 +102,20 @@ async function viewMap() {
     <section class="panel glass"><h3><button class="hdr-btn" id="glanceTog" aria-expanded="${state.f.glance}">${state.f.glance ? "▾" : "▸"} ${t("kpis")}</button>${chipDisc("d_third")}</h3><div id="kpis" class="kpis"></div></section>
   </aside>
   <aside class="hud right ${state.f.open ? "" : "collapsed"}" id="fpanel" aria-label="${esc(t("filters"))}">
-    <section class="panel glass"><h3><button class="hdr-btn" id="fTog" aria-expanded="${state.f.open}">${state.f.open ? "▾" : "▸"} ⚙️ ${t("filters")} <span id="fCount" class="chip"></span></button><button class="btn ghost sm" id="fClear">${t("clear_all")}</button></h3>
+    <section class="panel glass"><h3><button class="hdr-btn" id="fTog" aria-expanded="${state.f.open}"><span id="fCaret">${state.f.open ? "▾" : "▸"}</span> ${civiIcon("gear")} <span class="sum-t">${t("filters")}</span> <span id="fCount" class="chip"></span></button><button class="btn ghost sm" id="fClear">${t("clear_all")}</button></h3>
       <div id="fBody"><div id="fChips" class="achips"></div><div id="fGroups"></div></div></section>
-    <section class="panel glass fextra"><details class="fg"><summary>📊 ${t("news_by_cat")} · ${t("latest")}</summary>${chipDisc("d_kpi")}<canvas id="catChart" height="170"></canvas><div id="latest" style="font-size:12px;margin-top:8px"></div></details></section>
+    <section class="panel glass fextra"><details class="fg"><summary>${civiIcon("chart")} <span class="sum-t">${t("news_by_cat")} · ${t("latest")}</span></summary>${chipDisc("d_kpi")}<canvas id="catChart" height="170"></canvas><div id="latest" style="font-size:12px;margin-top:8px"></div></details></section>
   </aside>
   <div class="map-tools glass" role="toolbar" aria-label="${esc(t("map_tools"))}">
-    <div class="pq-wrap"><input type="search" id="placeQ" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="placeSug" placeholder="📍 ${esc(t("find_place"))}" aria-label="${esc(t("find_place"))}"><ul id="placeSug" class="glass pq-sug" role="listbox" hidden></ul></div>
-    <button class="btn ghost sm" id="zIn" aria-label="Zoom in">＋</button><button class="btn ghost sm" id="zOut" aria-label="Zoom out">－</button>
-    <button class="btn ghost sm" id="zLoc" aria-pressed="false" aria-label="${esc(t("my_loc"))}" title="${esc(t("my_loc"))}">◎</button>
-    <button class="btn ghost sm" id="zHome" aria-label="${esc(t("whole_ph"))}" title="${esc(t("whole_ph"))}">🇵🇭</button>
-    <button type="button" class="btn ghost sm on" id="lblTog" aria-pressed="true" title="${esc(t("labels_hint"))}">🏷️ ${t("labels")}</button>
+    <div class="pq-wrap">${civiIcon("pin")}<input type="search" id="placeQ" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="placeSug" placeholder="${esc(t("find_place"))}" aria-label="${esc(t("find_place"))}"><ul id="placeSug" class="glass pq-sug" role="listbox" hidden></ul></div>
+    <button class="btn ghost sm ico-btn" id="zIn" aria-label="Zoom in">${civiIcon("plus")}</button><button class="btn ghost sm ico-btn" id="zOut" aria-label="Zoom out">${civiIcon("minus")}</button>
+    <button class="btn ghost sm ico-btn" id="zLoc" aria-pressed="false" aria-label="${esc(t("my_loc"))}" title="${esc(t("my_loc"))}">${civiIcon("locate")}</button>
+    <button class="btn ghost sm ico-btn" id="zHome" aria-label="${esc(t("whole_ph"))}" title="${esc(t("whole_ph"))}">${civiIcon("flag")}</button>
+    <div class="lbl-wrap"><button type="button" class="btn ghost sm with-ico on" id="lblTog" aria-pressed="true" aria-expanded="false" aria-controls="lblPanel" title="${esc(t("labels_hint"))}">${civiIcon("tag")} ${t("labels")}</button>
+      <div id="lblPanel" class="glass lbl-panel" hidden><div class="row fa"><button type="button" class="btn ghost sm" id="lblAll">${t("lbl_all")}</button><button type="button" class="btn ghost sm" id="lblNone">${t("lbl_none")}</button></div>
+      <ul class="fl lbl-layers"><li><label><input type="checkbox" data-ll="region" checked> <span class="fl-n">${esc(t("lbl_region"))}</span></label></li><li><label><input type="checkbox" data-ll="province" checked> <span class="fl-n">${esc(t("lbl_province"))}</span></label></li><li><label><input type="checkbox" data-ll="city" checked> <span class="fl-n">${esc(t("lbl_city"))}</span></label></li></ul></div></div>
   </div>
-  <div class="mobile-toggle"><button class="btn sm" data-sheet="glance" aria-label="${esc(t("kpis"))}">📊</button><button class="btn sm" data-sheet="fpanel" aria-label="${esc(t("filters"))}">⚙️</button></div>
+  <div class="mobile-toggle"><button class="btn sm ico-btn" data-sheet="glance" aria-label="${esc(t("kpis"))}">${civiIcon("chart")}</button><button class="btn sm ico-btn" data-sheet="fpanel" aria-label="${esc(t("filters"))}">${civiIcon("gear")}</button></div>
   <div class="hud-bottom glass" id="hudBottom"></div>
   <section id="mapList" class="sr-only" aria-label="${esc(t("map_list"))}"></section>
   ${footer("onmap")}`;
@@ -117,7 +123,64 @@ async function viewMap() {
   map = L.map("map", { zoomControl: false, minZoom: 5, maxZoom: 16, maxBounds: PH_BOUNDS, maxBoundsViscosity: 1, zoomSnap: .25, zoomDelta: .5, wheelPxPerZoomLevel: 110, wheelDebounceTime: 30, zoomAnimation: !reduce, inertia: true, worldCopyJump: false }).setView([12.3, 122.4], 6);
   const mapGen = {}; map._civiGen = mapGen;
   window.civiLineMap?.(map);
-  const home = () => innerWidth >= 900 ? map.flyToBounds([[4.6, 116.9], [21.1, 126.6]], { paddingTopLeft: [state.f.glance ? 400 : 110, 60], paddingBottomRight: [state.f.open ? 320 : 40, 40], duration: reduce ? 0 : .8 }) : map.flyTo([12.0, 122.3], 5.25, { duration: reduce ? 0 : .8 });
+  let focusPlace = null, dismissed = null, hotUrl = null, cityPlaces = [], pendingLoc = null;
+  const hav = (a, b) => { const R = 6371, rad = Math.PI / 180, dLa = (b[0] - a[0]) * rad, dLo = (b[1] - a[1]) * rad, la1 = a[0] * rad, la2 = b[0] * rad;
+    const h = Math.sin(dLa / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.min(1, Math.sqrt(h))); };
+  const nearestCity = (ll, maxKm) => { let best, d0 = maxKm; cityPlaces.forEach(p => { if (!p.ll) return; const d = hav(ll, p.ll); if (d < d0) { best = p; d0 = d; } }); return best; };
+  const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+  const placeItems = focus => { const vis = visible(state._all || []); if (!focus) return []; const n = focus.name, low = n.toLowerCase();
+    if (focus.kind === "region") return vis.filter(i => i._r === n || i.region === n);
+    if (focus.kind === "province") return vis.filter(i => same(i.prov, n));
+    return vis.filter(i => { const place = String(i.place || "").toLowerCase(); return same(i.city, n) || same(i.place, n) || place.startsWith(low + ",") || place.startsWith(low + " "); }); };
+  const eventWhen = s => { const d = new Date(s); if (isNaN(d)) return ""; const abs = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(d); const rel = ago(s); return rel ? `${abs} · ${rel}` : abs; };
+  function closeLocSheet() { const el = $("#locSheet"); if (el) { el.hidden = true; el.dataset.sig = ""; } document.body.classList.remove("loc-open"); }
+  function renderLocSheet() {
+    let el = $("#locSheet");
+    if (!el) { document.body.insertAdjacentHTML("beforeend", `<aside id="locSheet" class="loc-sheet glass" hidden role="region" aria-labelledby="locSheetH"></aside>`); el = $("#locSheet"); }
+    if (!focusPlace) { closeLocSheet(); return; }
+    const items = placeItems(focusPlace).sort((a, b) => new Date(b.time || 0) - new Date(a.time || 0));
+    const sig = `${focusPlace.kind}|${focusPlace.name}|${hotUrl || ""}|${items.map(i => i.url).join("\n")}`;
+    if (el.dataset.sig === sig && !el.hidden) return;
+    const scroll = el.querySelector(".loc-events")?.scrollTop || 0;
+    el.dataset.sig = sig; el.hidden = false; document.body.classList.add("loc-open");
+    const kind = t("lvl_" + focusPlace.kind);
+    el.innerHTML = `<header class="loc-h"><div class="loc-h-t"><h4 id="locSheetH">${esc(focusPlace.name)}</h4><p>${items.length} ${esc(t("items_here"))}</p></div><button type="button" class="btn ghost sm ico-btn" id="locClose" aria-label="${esc(t("loc_close"))}">${civiIcon("close")}</button></header>
+      <div class="row loc-acts"><button type="button" class="btn ghost sm" id="locZoom">${esc(t("zoom_here"))}</button><button type="button" class="btn ghost sm" id="locOnly">${esc(t("show_only"))}</button><span class="chip">${esc(kind === "lvl_" + focusPlace.kind ? focusPlace.kind : kind)}</span></div>
+      ${items.length ? `<ul class="loc-events">${items.map((i, n) => `<li><button type="button" data-i="${n}" class="${i.url === hotUrl ? "on" : ""}"><span class="loc-ev-t"><span class="legend-dot" style="--c:${CAT[i.cat] || "#9aa8bb"}"></span>${esc(i.title)}</span><span class="loc-ev-m">${esc(i.cat)}${i.time ? " · " + esc(eventWhen(i.time)) : ""}${i.source ? " · " + esc(i.source) : ""}</span></button></li>`).join("")}</ul>` : `<p class="loc-empty">${esc(t("loc_empty"))}</p>`}`;
+    el._items = items;
+    const list = el.querySelector(".loc-events"); if (list) list.scrollTop = scroll;
+    $("#locClose").onclick = () => { dismissed = focusPlace?.name || null; focusPlace = null; hotUrl = null; renderLocSheet(); };
+    $("#locZoom").onclick = () => { if (!focusPlace || !map) return; if (focusPlace.kind === "region") { selectRegion(focusPlace.name); return; } if (focusPlace.ll) map.flyTo(focusPlace.ll, focusPlace.kind === "city" ? 12.6 : 9.6, { duration: reduce ? 0 : .8 }); };
+    $("#locOnly").onclick = () => { if (!focusPlace) return; const name = focusPlace.name;
+      if (focusPlace.kind === "region") { onlyIn("region", name); return; }
+      const key = focusPlace.kind === "province" ? "prov" : "city", field = key === "prov" ? "prov" : "city";
+      const names = [...new Set((state._all || []).map(i => i[field]).filter(Boolean))];
+      state.f.off[key] = new Set([...names.filter(c => !same(c, name)), "∅"]); saveF(); refresh(); };
+    $$(".loc-events button", el).forEach(b => b.onclick = () => { const i = el._items[+b.dataset.i]; if (!i || !cluster) return; hotUrl = i.url; renderLocSheet();
+      const m = cluster.getLayers().find(l => l._item?.url === i.url); if (!m) return;
+      const open = () => { m.openPopup(); $$(".pin-hot").forEach(n => n.classList.remove("pin-hot")); m.getElement()?.classList.add("pin-hot"); };
+      if (map.getZoom() < 13 && cluster.zoomToShowLayer) cluster.zoomToShowLayer(m, open); else { map.panTo(m.getLatLng(), { animate: !reduce }); open(); } });
+  }
+  function openFocus(next) { const keep = hotUrl; dismissed = null; focusPlace = next; hotUrl = keep && placeItems(next).some(i => i.url === keep) ? keep : null; renderLocSheet(); }
+  function tryUserCity() { if (!pendingLoc || !cityPlaces.length) return; const city = nearestCity(pendingLoc, 40); pendingLoc = null; if (city) openFocus({ kind: "city", name: city.n, ll: city.ll, sticky: "city" }); }
+  function syncPlaceFromView() {
+    if (!map) return; const z = map.getZoom(), ll = [map.getCenter().lat, map.getCenter().lng];
+    if (focusPlace?.sticky === "region") {
+      if (z < 8) { focusPlace = null; renderLocSheet(); return; }
+      if (z >= 12.5) { const city = nearestCity(ll, 18); if (city && city.n !== focusPlace.name) openFocus({ kind: "city", name: city.n, ll: city.ll, sticky: "auto" }); }
+      return;
+    }
+    if (z >= 11.5) {
+      const city = nearestCity(ll, 32); if (!city) return;
+      if (focusPlace?.name === city.n) return;
+      if (!focusPlace && dismissed === city.n) return;
+      openFocus({ kind: "city", name: city.n, ll: city.ll, sticky: focusPlace?.sticky === "city" ? "city" : "auto" });
+      return;
+    }
+    if (z < 8 && focusPlace?.sticky === "auto") { focusPlace = null; renderLocSheet(); }
+  }
+  window.civiRenderLoc = renderLocSheet;
+  const home = () => { focusPlace = null; dismissed = null; hotUrl = null; renderLocSheet(); innerWidth >= 900 ? map.flyToBounds([[4.6, 116.9], [21.1, 126.6]], { paddingTopLeft: [state.f.glance ? 400 : 110, 60], paddingBottomRight: [state.f.open ? 320 : 40, 40], duration: reduce ? 0 : .8 }) : map.flyTo([12.0, 122.3], 5.25, { duration: reduce ? 0 : .8 }); };
   home();
   const USER_Z = 13.5;
   let userLL = null, userMark = null;
@@ -136,7 +199,7 @@ async function viewMap() {
       if (map?._civiGen !== mapGen) return;
       const ll = [pos.coords.latitude, pos.coords.longitude];
       if (!inPH(ll)) return;
-      userLL = ll; paintUser(ll); if (fly) flyUser(ll);
+      userLL = ll; paintUser(ll); pendingLoc = ll; tryUserCity(); if (fly) flyUser(ll);
     }, () => {}, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
   };
   requestLoc(true);
@@ -146,10 +209,9 @@ async function viewMap() {
   const all = [...items.items, ...userItems]; all.forEach(i => regionOf(i, geo)); state._all = all; state._geo = geo;
   regionLayer = L.geoJSON(geo, { style: { color: "#CE1126", weight: 1.15, opacity: .92, fillColor: "#0038A8", fillOpacity: .03, lineJoin: "round" },
     onEachFeature: (f, l) => { l.on({ mouseover: () => l.setStyle({ fillOpacity: .16, weight: 1.6 }), mouseout: () => l.setStyle({ fillOpacity: .03, weight: 1.15 }),
-      click: e => { selectRegion(f.properties.name); const n = f.properties.name, vis = visible(all).filter(i => i._r === n), cats = {}; vis.forEach(i => cats[i.cat] = (cats[i.cat] || 0) + 1);
-        L.popup({ maxWidth: 380, autoPan: false }).setLatLng(e.latlng).setContent(`<div class="pc"><h4>${esc(n)}</h4><p>${vis.length} ${t("items_here")}</p>${Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([c, k]) => `<span class="chip" style="color:${CAT[c]}">● ${esc(c)} ${k}</span>`).join(" ")}
-          <div class="row" style="margin-top:8px"><button class="btn sm" data-only-region="${esc(n)}">${t("show_only")}</button><button class="btn ghost sm" data-zoom-region>${t("zoom_here")}</button></div></div>`).openOn(map);
-        setTimeout(() => { $("[data-only-region]")?.addEventListener("click", () => { onlyIn("region", n); map.closePopup(); }); $("[data-zoom-region]")?.addEventListener("click", () => { map.flyToBounds(l.getBounds(), { duration: reduce ? 0 : .8 }); map.closePopup(); }); }); } });
+      click: e => { const n = f.properties.name, z = map.getZoom();
+        if (z >= 11) { const city = nearestCity([e.latlng.lat, e.latlng.lng], 28); if (city) { openFocus({ kind: "city", name: city.n, ll: city.ll, sticky: "city" }); map.flyTo(city.ll, Math.max(z, 12.6), { duration: reduce ? 0 : .7 }); return; } }
+        selectRegion(n); openFocus({ kind: "region", name: n, sticky: "region" }); } });
       l.bindTooltip(f.properties.name, { sticky: true }); } }).addTo(map);
   // learning labels live on their own pane. The toolbar toggle only hides that pane.
   map.createPane("labels");
@@ -159,6 +221,7 @@ async function viewMap() {
   const lbl = (ll, txt, cls) => { const m = L.marker(ll, { pane: "labels", interactive: false, keyboard: false, icon: L.divIcon({ className: "maplbl " + cls, html: `<span>${esc(txt)}</span>`, iconSize: null }) }); m._name = txt; return m; };
   const LB = { region: regionLayer.getLayers().map(l => lbl(l.getBounds().getCenter(), l.feature.properties.name, "r")), province: [], city: [] };
   const PL = await data("places"); // real city/municipality centroids (geoBoundaries ADM2/ADM3)
+  cityPlaces = PL.places.filter(p => p.lvl === "city" && p.ll); tryUserCity();
   Object.entries(PL.provinces).forEach(([n, v]) => !n.startsWith("NCR") && LB.province.push(lbl(v.ll, n, "p"))); PL.places.filter(p => p.lvl === "city").forEach(p => LB.city.push(lbl(p.ll, p.n, "c")));
   labelLayer = L.layerGroup({ pane: "labels" }).addTo(map);
   if (!localStorage.getItem("civi.labels.v3")) {
@@ -166,32 +229,39 @@ async function viewMap() {
     localStorage.removeItem("civi.icons");
     localStorage.setItem("civi.labels.v3", "1");
   }
-  const drawOn = () => localStorage.getItem("civi.labels") !== "0";
-  const namesOn = () => localStorage.getItem("civi.locnames") !== "0";
+  const LKEY = "civi.label.layers";
+  const labelLayers = () => { try { const o = JSON.parse(localStorage.getItem(LKEY) || "null"); if (o && typeof o === "object") return { region: !!o.region, province: !!o.province, city: !!o.city }; } catch {} const on = localStorage.getItem("civi.locnames") !== "0"; return { region: on, province: on, city: on }; };
   const nameOff = () => { try { return new Set(JSON.parse(localStorage.getItem("civi.label.names") || "[]")); } catch { return new Set(); } };
   window.civiNameOff = nameOff;
   const drawLabels = () => {
     labelLayer.clearLayers();
-    const z = map.getZoom(), b = map.getBounds().pad(.1), hide = nameOff();
-    const show = z < 7 ? ["region"] : z < 9 ? ["region", "province"] : ["province", "city"];
+    const z = map.getZoom(), b = map.getBounds().pad(.1), hide = nameOff(), layers = labelLayers();
+    const show = (z < 7 ? ["region"] : z < 9 ? ["region", "province"] : ["province", "city"]).filter(k => layers[k]);
     show.forEach(k => LB[k].forEach(m => !hide.has(m._name) && b.contains(m.getLatLng()) && labelLayer.addLayer(m)));
     $("#map").dataset.z = Math.floor(z);
   };
   window.civiDrawLabels = drawLabels;
-  const lt = $("#lblTog");
+  const lt = $("#lblTog"), lp = $("#lblPanel");
   const syncLt = () => {
-    const on = drawOn(), names = namesOn();
-    $("#map").classList.toggle("draw-off", !on);
-    $("#map").classList.toggle("names-off", !names);
-    lt.classList.toggle("on", on);
-    lt.setAttribute("aria-pressed", on ? "true" : "false");
+    const layers = labelLayers(), any = layers.region || layers.province || layers.city;
+    $("#map").classList.toggle("names-off", !any);
+    lt.classList.toggle("on", any);
+    lt.setAttribute("aria-pressed", any ? "true" : "false");
     lt.title = t("labels_hint");
-    if (!on) map.closePopup();
+    $$("[data-ll]", lp).forEach(c => { c.checked = !!layers[c.dataset.ll]; });
+    const names = $("#lyNames"); if (names) names.checked = any;
+    $("#lblAll")?.classList.toggle("on", any && layers.region && layers.province && layers.city);
+    $("#lblNone")?.classList.toggle("on", !any);
   };
+  const setLabelLayers = (on) => { localStorage.setItem(LKEY, JSON.stringify({ region: on, province: on, city: on })); localStorage.setItem("civi.locnames", on ? "1" : "0"); syncLt(); drawLabels(); };
   window.civiSyncDraw = syncLt;
+  window.civiSetLabelLayers = setLabelLayers;
   syncLt();
-  map.on("zoomend moveend", drawLabels); drawLabels();
-  lt.onclick = () => { localStorage.setItem("civi.labels", drawOn() ? "0" : "1"); syncLt(); };
+  map.on("zoomend moveend", () => { drawLabels(); syncPlaceFromView(); }); drawLabels();
+  lt.onclick = () => { lp.hidden = !lp.hidden; lt.setAttribute("aria-expanded", lp.hidden ? "false" : "true"); if (!lp.hidden) syncLt(); };
+  $("#lblAll").onclick = () => setLabelLayers(true);
+  $("#lblNone").onclick = () => setLabelLayers(false);
+  $$("[data-ll]", lp).forEach(c => c.onchange = () => { const o = labelLayers(); o[c.dataset.ll] = c.checked; const any = o.region || o.province || o.city; localStorage.setItem(LKEY, JSON.stringify(o)); localStorage.setItem("civi.locnames", any ? "1" : "0"); syncLt(); drawLabels(); });
   $("#zIn").onclick = () => map.zoomIn(.75); $("#zOut").onclick = () => map.zoomOut(.75); $("#zHome").onclick = home;
   $("#zLoc").onclick = () => { if (userLL) flyUser(userLL); else requestLoc(true); };
   // place search -> flyTo
@@ -204,12 +274,13 @@ async function viewMap() {
     sug.hidden = false; pq.setAttribute("aria-expanded", "true"); $$("li[data-n]", sug).forEach(li => li.onclick = () => { pq.value = li.dataset.n; closeSug(); go(li.dataset.n); }); });
   pq.addEventListener("keydown", e => { if (e.key === "Escape") closeSug(); if (e.key === "ArrowDown") sug.querySelector("li[data-n]")?.focus(); });
   sug.addEventListener("keydown", e => { const li = e.target; if (e.key === "ArrowDown") li.nextElementSibling?.focus(); if (e.key === "ArrowUp") (li.previousElementSibling || pq).focus(); if (e.key === "Enter") li.click(); if (e.key === "Escape") { closeSug(); pq.focus(); } });
-  document.addEventListener("click", e => { if (!e.target.closest(".pq-wrap")) closeSug(); });
+  document.addEventListener("click", e => { if (!e.target.closest(".pq-wrap")) closeSug(); if (!e.target.closest(".lbl-wrap") && lp && !lp.hidden) { lp.hidden = true; lt.setAttribute("aria-expanded", "false"); } });
+  document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (lp && !lp.hidden) { lp.hidden = true; lt.setAttribute("aria-expanded", "false"); e.stopPropagation(); return; } if (!focusPlace || !$("#modal")?.classList.contains("hidden")) return; if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) return; dismissed = focusPlace.name; focusPlace = null; hotUrl = null; renderLocSheet(); e.stopPropagation(); }, true);
   const go = q => { q = q.trim().toLowerCase(); if (!q) return; const p = places.find(p => p.n.toLowerCase() === q) || places.find(p => p.n.toLowerCase().startsWith(q)) || places.find(p => p.n.toLowerCase().includes(q));
-    if (!p) return toast(t("no_place")); if (p.lvl === "region") { selectRegion(p.n); toast("📍 " + p.n); return; } if (p.b) map.flyToBounds(p.b, { duration: reduce ? 0 : 1 }); else map.flyTo(p.ll, p.lvl === "city" ? 12 : 9.5, { duration: reduce ? 0 : 1 }); toast("📍 " + p.n); };
+    if (!p) return toast(t("no_place")); if (p.lvl === "region") { selectRegion(p.n); openFocus({ kind: "region", name: p.n, sticky: "region" }); return; } if (p.b) map.flyToBounds(p.b, { duration: reduce ? 0 : 1 }); else map.flyTo(p.ll, p.lvl === "city" ? 12.6 : 9.5, { duration: reduce ? 0 : 1 }); openFocus({ kind: p.lvl === "province" ? "province" : "city", name: p.n, ll: p.ll, sticky: p.lvl === "city" ? "city" : "auto" }); };
   $("#placeQ").addEventListener("keydown", e => { if (e.key === "Enter") { closeSug(); go(e.target.value); } });
   $("#glanceTog").onclick = () => { state.f.glance = !state.f.glance; saveF(); $("#glance").classList.toggle("collapsed", !state.f.glance); $("#glanceTog").setAttribute("aria-expanded", state.f.glance); $("#glanceTog").firstChild.textContent = (state.f.glance ? "▾" : "▸") + " "; };
-  $("#fTog").onclick = () => { state.f.open = !state.f.open; saveF(); $("#fpanel").classList.toggle("collapsed", !state.f.open); $("#fTog").setAttribute("aria-expanded", state.f.open); $("#fTog").firstChild.textContent = (state.f.open ? "▾" : "▸") + " "; };
+  $("#fTog").onclick = () => { state.f.open = !state.f.open; saveF(); $("#fpanel").classList.toggle("collapsed", !state.f.open); $("#fTog").setAttribute("aria-expanded", state.f.open); const c = $("#fCaret"); if (c) c.textContent = state.f.open ? "▾" : "▸"; };
   $("#fClear").onclick = () => { state.f.off = {}; state.f.rec = "all"; saveF(); refresh(); };
   $$(".mobile-toggle [data-sheet]").forEach(b => b.onclick = () => { const id = b.dataset.sheet, el = $("#" + id), other = $(id === "glance" ? "#fpanel" : "#glance"); other.classList.remove("sheet-open"); el.classList.toggle("sheet-open"); el.classList.remove("collapsed"); });
   renderFilters(all); drawPins(all); renderKpis(kpis); renderCatChart(kpis); renderLatest(all); renderMapList(all);
@@ -365,13 +436,14 @@ document.addEventListener("civi:wx", () => {
   paintWelcome(document.activeElement?.id === "welcomeGo");
 });
 const legendMini = () => `<span><span class="legend-dot" style="--c:#38e1ff"></span>${t("lg_cluster")}</span><span><span class="legend-dot" style="--c:#ff5d7a"></span>${t("lg_pin")}</span><span><span class="legend-dot" style="--c:#CE1126;border-radius:2px;opacity:.9"></span>${t("lg_region")}</span>`;
-function refresh() { const a = state._all; renderFilters(a); drawPins(a); renderLatest(a); renderMapList(a); }
+function refresh() { const a = state._all; renderFilters(a); drawPins(a); renderLatest(a); renderMapList(a); window.civiRenderLoc?.(); }
 function selectRegion(n) { // real region outline + fitBounds (replaces the old bounds rectangle)
   if (!map || !state._geo) return; if (selLayer) map.removeLayer(selLayer); const f = state._geo.features.find(f => f.properties.name === n); if (!f) return;
   const ce = L.geoJSON(f).getBounds().getCenter(); document.dispatchEvent(new CustomEvent("civi:place", { detail: { name: n, ll: [ce.lat, ce.lng] } }));
   selLayer = L.geoJSON(f, { interactive: false, style: { color: "#FCD116", weight: 2.4, opacity: .95, fillColor: "#FCD116", fillOpacity: .08 } }).addTo(map);
   const vis = sel => { const e = $(sel); return e && !e.classList.contains("pp-hide") && !e.classList.contains("collapsed") && innerWidth >= 900; };
-  map.flyToBounds(selLayer.getBounds(), { paddingTopLeft: [vis("#glance") ? 420 : 40, 70], paddingBottomRight: [vis("#fpanel") ? 330 : 40, 60], duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : .9 }); }
+  const narrow = innerWidth < 900;
+  map.flyToBounds(selLayer.getBounds(), { paddingTopLeft: [vis("#glance") ? 420 : 40, narrow ? 128 : 70], paddingBottomRight: [vis("#fpanel") ? 330 : 40, narrow ? 300 : 110], duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : .9 }); }
 function onlyIn(g, v) { if (g === "region") selectRegion(v); const opts = state._opts[g] || []; state.f.off[g] = new Set(opts.map(o => o.v).filter(x => x !== v)); saveF(); refresh(); }
 function renderFilters(all) {
   const groups = [["region", t("f_location")], ["cat", t("categories")], ["kind", t("f_newstype")], ["esrc", t("f_esrc")], ["stype", t("sources")]], cnt = {};
@@ -381,12 +453,18 @@ function renderFilters(all) {
   const active = [...groups, ["prov"], ["city"]].reduce((s, [g]) => s + (state.f.off[g]?.size || 0), 0) + (state.f.rec !== "all" ? 1 : 0);
   $("#fCount").textContent = active ? `${visible(all).length}/${all.length}` : `${all.length}`;
   $("#fChips").innerHTML = active ? [...groups, ["prov"], ["city"]].flatMap(([g]) => [...(state.f.off[g] || [])].map(v => `<button class="chip warn" data-unhide="${esc(g)}|${esc(v)}" aria-label="${esc(t("show"))} ${esc(lab(g, v))}">⊘ ${esc(lab(g, v))} ✕</button>`)).join("") + (state.f.rec !== "all" ? `<span class="chip ok">⏱ ${esc(t("rec_" + state.f.rec))}</span>` : "") : `<span class="sub" style="font-size:11px">${t("f_all_on")}</span>`;
-  $("#fGroups").innerHTML = `<details class="fg" open><summary>⏱ ${t("f_recency")}</summary><div class="seg" role="radiogroup">${Object.keys(RECENCY).map(r => `<button role="radio" aria-checked="${state.f.rec === r}" class="${state.f.rec === r ? "on" : ""}" data-rec="${r}">${t("rec_" + r)}</button>`).join("")}</div></details>` +
+  const catOpts = state._opts.cat || [], catOff = state.f.off.cat || new Set();
+  const catsOn = catOpts.filter(o => !catOff.has(o.v)).length;
+  $("#fGroups").innerHTML = `<div class="legend-toggle row fa" id="legendToggle"><span class="sub">${esc(t("legends"))}</span><button type="button" class="btn ghost sm ${catsOn === catOpts.length ? "on" : ""}" id="legAll" aria-pressed="${catsOn === catOpts.length}">${esc(t("lbl_all"))}</button><button type="button" class="btn ghost sm ${catOpts.length > 0 && catsOn === 0 ? "on" : ""}" id="legNone" aria-pressed="${catOpts.length > 0 && catsOn === 0}">${esc(t("lbl_none"))}</button><span class="chip">${catsOn}/${catOpts.length}</span></div>` +
+    `<details class="fg" open><summary>⏱ ${t("f_recency")}</summary><div class="seg" role="radiogroup">${Object.keys(RECENCY).map(r => `<button role="radio" aria-checked="${state.f.rec === r}" class="${state.f.rec === r ? "on" : ""}" data-rec="${r}">${t("rec_" + r)}</button>`).join("")}</div></details>` +
     groups.map(([g, label]) => { if (g === "region" && window.civiLocTree) return civiLocTree(all, label); const opts = state._opts[g], off = state.f.off[g] || new Set(), on = opts.filter(o => !off.has(o.v)).length;
-      return `<details class="fg" data-g="${g}" ${sessionStorage.getItem("fg." + g) === "1" ? "open" : ""}><summary>${esc(label)} <span class="chip">${on}/${opts.length}</span></summary>
+      const allLab = g === "cat" ? t("lbl_all") : t("select_all"), noneLab = g === "cat" ? t("lbl_none") : t("unselect_all");
+      return `<details class="fg" data-g="${g}" ${sessionStorage.getItem("fg." + g) === "1" ? "open" : ""}><summary>${g === "cat" ? civiIcon("layers") + " " : ""}<span class="sum-t">${esc(label)}</span> <span class="chip">${on}/${opts.length}</span></summary>
       ${opts.length > 6 ? `<input type="search" class="fq" placeholder="${esc(t("search"))}" aria-label="${esc(t("search"))} ${esc(label)}">` : ""}
-      <div class="row fa"><button class="btn ghost sm" data-all>${t("select_all")}</button><button class="btn ghost sm" data-none>${t("unselect_all")}</button></div>
+      <div class="row fa"><button type="button" class="btn ghost sm" data-all>${esc(allLab)}</button><button type="button" class="btn ghost sm" data-none>${esc(noneLab)}</button></div>
       <ul class="fl">${opts.map(o => `<li data-v="${esc(o.v)}"><label><input type="checkbox" ${off.has(o.v) ? "" : "checked"} value="${esc(o.v)}">${g === "cat" ? `<span class="legend-dot" style="--c:${CAT[o.v] || "#9aa8bb"}"></span>` : ""}<span class="fl-n">${esc(lab(g, o.v))}</span><span class="fl-c">${o.n}</span></label><button class="only" data-only="${esc(o.v)}" aria-label="${esc(t("only"))} ${esc(lab(g, o.v))}">${t("only")}</button></li>`).join("")}</ul></details>`; }).join("");
+  const setCats = off => { if (off) state.f.off.cat = new Set((state._opts.cat || []).map(o => o.v)); else delete state.f.off.cat; saveF(); refresh(); };
+  $("#legAll").onclick = () => setCats(false); $("#legNone").onclick = () => setCats(true);
   $$("#fGroups [data-rec]").forEach(b => b.onclick = () => { state.f.rec = b.dataset.rec; saveF(); refresh(); });
   $$("#fChips [data-unhide]").forEach(b => b.onclick = () => { const [g, v] = b.dataset.unhide.split("|"); state.f.off[g]?.delete(v); saveF(); refresh(); });
   window.civiLocWire?.(all); $$("#fGroups details[data-g]:not([data-g=loc])").forEach(d => { const g = d.dataset.g;
@@ -409,7 +487,7 @@ function drawPins(all) {
   visible(all).filter(i => i.ll).forEach(i => {
     const j = i.geo === "exact" ? [0, 0] : [(Math.random() - .5) * .25, (Math.random() - .5) * .25];
     const m = L.marker([i.ll[0] + j[0], i.ll[1] + j[1]], { icon: L.divIcon({ className: "", html: `<div class="pin" style="--c:${CAT[i.cat] || "#9aa8bb"}"></div>`, iconSize: [14, 14] }) });
-    m.bindPopup(card(i), { maxWidth: 400, minWidth: 260 }); m._item = i; cluster.addLayer(m);
+    m.bindPopup(card(i), { maxWidth: 400, minWidth: 240, autoPan: true, autoPanPaddingTopLeft: [16, innerWidth < 900 ? 150 : 84], autoPanPaddingBottomRight: [16, innerWidth < 900 ? 300 : 120] }); m._item = i; cluster.addLayer(m);
   });
   if (localStorage.getItem("civi.pins") !== "0") map.addLayer(cluster); window.civiHover?.(cluster);
 }
