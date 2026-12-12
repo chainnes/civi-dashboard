@@ -166,7 +166,7 @@ async function viewSumbong() {
   $$("#sCats button").forEach(b => b.onclick = () => location.hash = "#/sumbong" + (b.dataset.c ? "?cat=" + encodeURIComponent(b.dataset.c) : ""));
   const shown = list.filter(r => !fcat || r.cat === fcat);
   killEmap(); emap = L.map("smap", { minZoom: 5, maxBounds: [[2, 110], [23, 132]] }).setView([12.3, 122.4], 5);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { className: "osm-dark", attribution: "© OpenStreetMap contributors", maxZoom: 18 }).addTo(emap);
+  window.civiLineMap(emap);
   shown.filter(r => r.lat != null).forEach(r => L.marker([r.lat, r.lng], { icon: L.divIcon({ className: "", html: `<div class="pin" style="--c:${SCOL[r.cat]}"></div>`, iconSize: [14, 14] }) }).bindPopup(`<b>${esc(r.title)}</b><br>${esc(r.cat)} · ${esc(r.status)} · 🙋 ${r.metoo}`).addTo(emap));
   $("#repList").innerHTML = shown.map(r => repCard(r, R)).join("") || `<div class="card glass"><p>${t("empty_reports")}</p></div>`;
   $$("[data-metoo]").forEach(b => b.onclick = async () => { const r = await empPost({ action: "report_metoo", id: b.dataset.metoo }); if (r && !r.error) route(); });
@@ -207,7 +207,7 @@ function reportForm(PJ, projectId) {
    <div class="row"><button class="btn">${t("publish")}</button><button type="button" class="btn ghost" data-close>${t("cancel")}</button></div></form>`);
   let ll = pj?.ll || null, pm;
   $("#pickLoc").onclick = () => { const el = $("#pickMap"); el.style.display = "block"; if (pm) return; pm = L.map(el).setView(ll || [12.3, 122.4], ll ? 11 : 5);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap" }).addTo(pm); let mk;
+    window.civiLineMap(pm); let mk;
     pm.on("click", e => { ll = [+e.latlng.lat.toFixed(3), +e.latlng.lng.toFixed(3)]; $("#locOut").textContent = ll.join(", ") + " (rounded ~100 m)"; mk ? mk.setLatLng(e.latlng) : mk = L.marker(e.latlng).addTo(pm); }); };
   $("#rf").onsubmit = async e => { e.preventDefault(); const f = new FormData(e.target); const evidence = httpsList(f.get("evidence")); if (!evidence.length) return toast(t("need_source"));
     let photo_b64 = null; const file = f.get("photo"); if (file && file.size) { if (file.size > 15e6) return toast("Photo too large"); photo_b64 = await stripExif(file); }
@@ -234,7 +234,7 @@ async function viewProjects() {
     $("#guf").onsubmit = async e => { e.preventDefault(); const r = await empPost({ action: "project_update", project_id: p.id, body: e.target.body.value }); if (r && !r.error) route(); }; return; }
   page(head + `<div id="pmap" class="smap"></div><div style="overflow:auto"><table class="ptable wide"><thead><tr><th>${t("project")}</th><th>${t("budget")}</th><th>${t("entity")}</th><th>${t("contractor")}</th><th>Deadline</th><th>${t("location")}</th><th>👀</th></tr></thead><tbody>
    ${PJ.items.map(p => `<tr><td><a href="#/projects?id=${esc(p.id)}">${esc(p.title.slice(0, 90))}</a></td><td>${peso(p.budget_php)}</td><td>${esc(p.entity.slice(0, 60))}</td><td><small>${esc(p.contractor || "Not yet awarded")}</small></td><td><small>${esc(p.deadline_kind)}: ${esc(p.deadline)}</small></td><td>${esc(p.location || "—")}</td><td>${upd(p.id).length}</td></tr>`).join("")}</tbody></table></div>`);
-  killEmap(); emap = L.map("pmap", { minZoom: 5 }).setView([12.3, 122.4], 5); L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { className: "osm-dark", attribution: "© OpenStreetMap contributors" }).addTo(emap);
+  killEmap(); emap = L.map("pmap", { minZoom: 5 }).setView([12.3, 122.4], 5); window.civiLineMap(emap);
   PJ.items.filter(p => p.ll).forEach(p => L.marker([p.ll[0] + (Math.random() - .5) * .1, p.ll[1] + (Math.random() - .5) * .1], { icon: L.divIcon({ className: "", html: `<div class="pin" style="--c:#ffc24b"></div>`, iconSize: [14, 14] }) }).bindPopup(`<b>${esc(p.title)}</b><br>${peso(p.budget_php)} · ${esc(p.location)}<br><a href="#/projects?id=${esc(p.id)}">Details</a>`).addTo(emap));
 }
 

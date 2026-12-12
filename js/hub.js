@@ -105,6 +105,7 @@ async function viewMap() {
   <div class="map-tools glass" role="toolbar" aria-label="${esc(t("map_tools"))}">
     <div class="pq-wrap"><input type="search" id="placeQ" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="placeSug" placeholder="📍 ${esc(t("find_place"))}" aria-label="${esc(t("find_place"))}"><ul id="placeSug" class="glass pq-sug" role="listbox" hidden></ul></div>
     <button class="btn ghost sm" id="zIn" aria-label="Zoom in">＋</button><button class="btn ghost sm" id="zOut" aria-label="Zoom out">－</button>
+    <button class="btn ghost sm" id="zLoc" aria-pressed="false" aria-label="${esc(t("my_loc"))}" title="${esc(t("my_loc"))}">◎</button>
     <button class="btn ghost sm" id="zHome" aria-label="${esc(t("whole_ph"))}" title="${esc(t("whole_ph"))}">🇵🇭</button>
     <button type="button" class="btn ghost sm on" id="lblTog" aria-pressed="true" title="${esc(t("labels_hint"))}">🏷️ ${t("labels")}</button>
   </div>
@@ -114,21 +115,37 @@ async function viewMap() {
   ${footer("onmap")}`;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   map = L.map("map", { zoomControl: false, minZoom: 5, maxZoom: 16, maxBounds: PH_BOUNDS, maxBoundsViscosity: 1, zoomSnap: .25, zoomDelta: .5, wheelPxPerZoomLevel: 110, wheelDebounceTime: 30, zoomAnimation: !reduce, inertia: true, worldCopyJump: false }).setView([12.3, 122.4], 6);
-  // OSM standard tiles (light use only per OSM tile policy; switch to MapTiler/Stadia before open beta). Other countries are covered by a mask, so only PH shows.
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { className: "civi-tiles", bounds: PH_BOUNDS, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Boundaries: geoBoundaries (NAMRIA/PSA/OCHA, CC BY 3.0 IGO)', maxZoom: 18 }).addTo(map);
+  const mapGen = {}; map._civiGen = mapGen;
+  window.civiLineMap?.(map);
   const home = () => innerWidth >= 900 ? map.flyToBounds([[4.6, 116.9], [21.1, 126.6]], { paddingTopLeft: [state.f.glance ? 400 : 110, 60], paddingBottomRight: [state.f.open ? 320 : 40, 40], duration: reduce ? 0 : .8 }) : map.flyTo([12.0, 122.3], 5.25, { duration: reduce ? 0 : .8 });
   home();
+  const USER_Z = 13.5;
+  let userLL = null, userMark = null;
+  const inPH = ll => ll[0] >= PH_BOUNDS[0][0] && ll[0] <= PH_BOUNDS[1][0] && ll[1] >= PH_BOUNDS[0][1] && ll[1] <= PH_BOUNDS[1][1];
+  const paintUser = ll => {
+    if (map?._civiGen !== mapGen) return;
+    if (userMark) map.removeLayer(userMark);
+    if (!map.getPane("userloc")) { const pane = map.createPane("userloc"); pane.style.zIndex = "650"; pane.style.pointerEvents = "none"; }
+    userMark = L.marker(ll, { pane: "userloc", interactive: false, keyboard: false, icon: L.divIcon({ className: "leaflet-div-icon user-loc", html: '<span class="user-pulse" aria-hidden="true"></span><span class="user-core"></span>', iconSize: [28, 28], iconAnchor: [14, 14] }) }).addTo(map);
+    const b = $("#zLoc"); if (b) { b.classList.add("on"); b.setAttribute("aria-pressed", "true"); }
+  };
+  const flyUser = ll => { if (map?._civiGen === mapGen) map.flyTo(ll, USER_Z, { duration: reduce ? 0 : 1.15 }); };
+  const requestLoc = fly => {
+    if (!navigator.geolocation?.getCurrentPosition) return;
+    navigator.geolocation.getCurrentPosition(pos => {
+      if (map?._civiGen !== mapGen) return;
+      const ll = [pos.coords.latitude, pos.coords.longitude];
+      if (!inPH(ll)) return;
+      userLL = ll; paintUser(ll); if (fly) flyUser(ll);
+    }, () => {}, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+  };
+  requestLoc(true);
   const [geo, items, kpis, gaz] = await Promise.all([data("geo_regions"), data("map_items"), data("kpis"), data("gazetteer")]);
-  // inverse mask: whole world minus PH regions -> other countries hidden
-  map.createPane("mask"); map.getPane("mask").style.zIndex = 350; map.getPane("mask").style.pointerEvents = "none";
-  // hole = PH outline buffered ~3 km OUTWARD (data/ph_mask.json), so land/coast is never clipped; fades out when zoomed in
-  const pm = await data("ph_mask");
-  maskLayer = L.polygon([[[-89, -179], [-89, 179], [89, 179], [89, -179]], ...pm.rings], { pane: "mask", stroke: false, fillColor: "#03060c", fillOpacity: 1, interactive: false, smoothFactor: 0 }).addTo(map);
-  const maskFade = () => { const z = map.getZoom(); maskLayer.setStyle({ fillOpacity: z < 8 ? 1 : z < 10 ? 1 - (z - 8) * .45 : 0 }); }; map.on("zoomend", maskFade); maskFade();
+  maskLayer = null;
   const shared = await api("map?kind=shared"); const userItems = shared.demo ? demoStore.get("links") : (shared.items || []);
   const all = [...items.items, ...userItems]; all.forEach(i => regionOf(i, geo)); state._all = all; state._geo = geo;
-  regionLayer = L.geoJSON(geo, { style: { color: "#38e1ff", weight: .9, opacity: .6, fillColor: "#38e1ff", fillOpacity: .05 },
-    onEachFeature: (f, l) => { l.on({ mouseover: () => l.setStyle({ fillOpacity: .16 }), mouseout: () => l.setStyle({ fillOpacity: .05 }),
+  regionLayer = L.geoJSON(geo, { style: { color: "#CE1126", weight: 1.15, opacity: .92, fillColor: "#0038A8", fillOpacity: .03, lineJoin: "round" },
+    onEachFeature: (f, l) => { l.on({ mouseover: () => l.setStyle({ fillOpacity: .16, weight: 1.6 }), mouseout: () => l.setStyle({ fillOpacity: .03, weight: 1.15 }),
       click: e => { selectRegion(f.properties.name); const n = f.properties.name, vis = visible(all).filter(i => i._r === n), cats = {}; vis.forEach(i => cats[i.cat] = (cats[i.cat] || 0) + 1);
         L.popup({ maxWidth: 380, autoPan: false }).setLatLng(e.latlng).setContent(`<div class="pc"><h4>${esc(n)}</h4><p>${vis.length} ${t("items_here")}</p>${Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([c, k]) => `<span class="chip" style="color:${CAT[c]}">● ${esc(c)} ${k}</span>`).join(" ")}
           <div class="row" style="margin-top:8px"><button class="btn sm" data-only-region="${esc(n)}">${t("show_only")}</button><button class="btn ghost sm" data-zoom-region>${t("zoom_here")}</button></div></div>`).openOn(map);
@@ -176,6 +193,7 @@ async function viewMap() {
   map.on("zoomend moveend", drawLabels); drawLabels();
   lt.onclick = () => { localStorage.setItem("civi.labels", drawOn() ? "0" : "1"); syncLt(); };
   $("#zIn").onclick = () => map.zoomIn(.75); $("#zOut").onclick = () => map.zoomOut(.75); $("#zHome").onclick = home;
+  $("#zLoc").onclick = () => { if (userLL) flyUser(userLL); else requestLoc(true); };
   // place search -> flyTo
   const places = [...regionLayer.getLayers().map(l => ({ n: l.feature.properties.name, lvl: "region", b: l.getBounds() })), ...PL.places.map(p => ({ n: p.n, lvl: "city", ll: p.ll, region: p.p + ", " + p.r })), ...Object.entries(PL.provinces).map(([n, v]) => ({ n, lvl: "province", ll: v.ll, region: v.r })), { n: "QC", lvl: "city", ll: PL.places.find(p => p.n === "Quezon City")?.ll, region: "Quezon City" }].filter(p => p.b || p.ll);
   // tidy place suggestions: max 8, ranked (exact > starts with > contains; regions first), closes on outside click / Esc
@@ -346,12 +364,12 @@ document.addEventListener("civi:wx", () => {
   if (!$("#welcome") || $("#welcomeList [data-k=wx]")) return;
   paintWelcome(document.activeElement?.id === "welcomeGo");
 });
-const legendMini = () => `<span><span class="legend-dot" style="--c:#38e1ff"></span>${t("lg_cluster")}</span><span><span class="legend-dot" style="--c:#ff5d7a"></span>${t("lg_pin")}</span><span><span class="legend-dot" style="--c:#38e1ff;border-radius:2px;opacity:.5"></span>${t("lg_region")}</span>`;
+const legendMini = () => `<span><span class="legend-dot" style="--c:#38e1ff"></span>${t("lg_cluster")}</span><span><span class="legend-dot" style="--c:#ff5d7a"></span>${t("lg_pin")}</span><span><span class="legend-dot" style="--c:#CE1126;border-radius:2px;opacity:.9"></span>${t("lg_region")}</span>`;
 function refresh() { const a = state._all; renderFilters(a); drawPins(a); renderLatest(a); renderMapList(a); }
 function selectRegion(n) { // real region outline + fitBounds (replaces the old bounds rectangle)
   if (!map || !state._geo) return; if (selLayer) map.removeLayer(selLayer); const f = state._geo.features.find(f => f.properties.name === n); if (!f) return;
   const ce = L.geoJSON(f).getBounds().getCenter(); document.dispatchEvent(new CustomEvent("civi:place", { detail: { name: n, ll: [ce.lat, ce.lng] } }));
-  selLayer = L.geoJSON(f, { interactive: false, style: { color: "#ffc24b", weight: 3, opacity: .95, fillColor: "#ffc24b", fillOpacity: .08 } }).addTo(map);
+  selLayer = L.geoJSON(f, { interactive: false, style: { color: "#FCD116", weight: 2.4, opacity: .95, fillColor: "#FCD116", fillOpacity: .08 } }).addTo(map);
   const vis = sel => { const e = $(sel); return e && !e.classList.contains("pp-hide") && !e.classList.contains("collapsed") && innerWidth >= 900; };
   map.flyToBounds(selLayer.getBounds(), { paddingTopLeft: [vis("#glance") ? 420 : 40, 70], paddingBottomRight: [vis("#fpanel") ? 330 : 40, 60], duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : .9 }); }
 function onlyIn(g, v) { if (g === "region") selectRegion(v); const opts = state._opts[g] || []; state.f.off[g] = new Set(opts.map(o => o.v).filter(x => x !== v)); saveF(); refresh(); }

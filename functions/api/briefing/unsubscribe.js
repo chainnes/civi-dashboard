@@ -3,7 +3,7 @@
 import { configured, sb } from "../../_lib.js";
 const page = (msg) => new Response(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Civi · Unsubscribe</title>
 <body style="font-family:system-ui,sans-serif;background:#05080f;color:#e6f1ff;display:grid;place-items:center;min-height:100vh;margin:0"><div style="max-width:420px;padding:24px;text-align:center">
-<h2>◉ Civi Daily Briefing</h2>${msg}<p style="font-size:12px;color:#8ea3bf">Manage all settings anytime at <a style="color:#38e1ff" href="/#/briefing/settings">Briefing settings</a>. Privacy: <a style="color:#38e1ff" href="mailto:privacy@chainnes.com">privacy@chainnes.com</a></p></div></body>`,
+<h2 style="display:flex;gap:8px;align-items:center;justify-content:center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="22" height="22" aria-hidden="true"><path fill="#e6f1ff" fill-rule="evenodd" d="M32 4a28 28 0 1 0 0 56 28 28 0 1 0 0-56zm0 10a18 18 0 1 1 0 36 18 18 0 1 1 0-36zm0 12a6 6 0 1 0 0 12 6 6 0 1 0 0-12z"/></svg> Civi Daily Briefing</h2>${msg}<p style="font-size:12px;color:#8ea3bf">Manage all settings anytime at <a style="color:#38e1ff" href="/#/briefing/settings">Briefing settings</a>. Privacy: <a style="color:#38e1ff" href="mailto:privacy@chainnes.com">privacy@chainnes.com</a></p></div></body>`,
   { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
 const tok = req => (new URL(req.url).searchParams.get("t") || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 128);
 export const onRequestGet = ({ request }) => { const t = tok(request);
