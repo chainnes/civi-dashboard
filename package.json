@@ -1,0 +1,10 @@
+{
+  "name": "civi-ph",
+  "private": true,
+  "type": "module",
+  "description": "Civi Philippines hub. Static site; Cloudflare Pages publishes this directory as-is.",
+  "scripts": {
+    "test": "node --test functions/_ai.test.js tests/map-brand.test.js",
+    "build": "node scripts/build.mjs"
+  }
+}
