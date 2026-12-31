@@ -116,3 +116,35 @@ New Academy course **Healthy lifestyle at nutrisyon** (`data/howto_health.json`,
 - Calm motion (CSS only, transform/opacity, 150–300 ms, off with reduced motion). SW cache `civi-beta-9`.
 
 **AI chatbot / ✨ Ask:** `wrangler.toml` declares `[ai] binding = "AI"`. No external API key. Dashboard bindings are locked while `wrangler.toml` manages them, so do not add Workers AI again under Settings → Bindings. If `env.AI` is missing, `/api/assist` and `/api/summarize` answer `{ "message": "Chatbot unavailable", "fallback": true }` with status 503, and the page keeps keyword and FAQ matching.
+
+---
+
+## Portfolio summary
+
+**Civi** is listed on [charlenecordero.com/portfolio](https://charlenecordero.com/portfolio) under **Full-Stack Web Apps**.
+
+A civic and community intelligence web app with an interactive Philippine map of news, hazards, events, and transport, plus a directory, an Academy, and resident tools.
+
+- **Portfolio status:** Live
+- **Live demo:** [https://civi-ph.pages.dev](https://civi-ph.pages.dev)
+- **Portfolio tags:** Vanilla JS, Leaflet, Chart.js, Cloudflare Pages, Supabase, n8n
+
+## Tech stack
+
+- Vanilla JS
+- Leaflet
+- Chart.js
+- Cloudflare Pages
+- Supabase
+- n8n
+
+## Usage
+
+1. Open the live site.
+2. Explore the map layers for news, hazards, events, and transport.
+3. Browse the directory and Academy.
+
+## Roadmap
+
+- See Known limits above
+- Keep data sources fresh through scheduled refreshes
